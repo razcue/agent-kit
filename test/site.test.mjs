@@ -48,3 +48,20 @@ test("site: the pages build writes stats.json (stars, forks; clones with TRAFFIC
 test("website.R7.S3 Docus's AI assistant is explicitly off, even on Vercel", () => {
   assert.match(read("site/nuxt.config.ts"), /docus:\s*\{\s*assistant:\s*\{\s*enabled:\s*false/)
 })
+
+test("site: the configuration reference names every field init writes", async () => {
+  const { CONFIG_FIELDS } = await import("../scripts/release/docs.mjs")
+  const { mkdtempSync, readFileSync: read } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
+  const { join: j } = await import("node:path")
+  const { spawnSync } = await import("node:child_process")
+  const dir = j(mkdtempSync(j(tmpdir(), "ak-config-")), "p")
+  const r = spawnSync("node", [new URL("../cli/index.mjs", import.meta.url).pathname, "init", dir, "--yes", "--name", "c", "--apps", "app", "--git", "pr", "--supabase-mcp", "abcdefghijklmnopqrst"], { encoding: "utf8" })
+  assert.equal(r.status, 0, r.stderr)
+  const cfg = JSON.parse(read(j(dir, "agent-kit.json"), "utf8"))
+  const keys = Object.entries(cfg)
+    .filter(([k]) => !["$schema", "version"].includes(k))
+    .flatMap(([k, v]) => (v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v).map((s) => `${k}.${s}`) : [k]))
+  const documented = new Set(CONFIG_FIELDS.map(([f]) => f))
+  assert.deepEqual(keys.filter((k) => !documented.has(k)), [])
+})

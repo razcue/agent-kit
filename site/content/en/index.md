@@ -261,7 +261,7 @@ What you get
   Guardrails that are enforced
 
   #description
-  Git guard, preflight before a merge, commit checks, a stray-script reminder — silent outside agent-kit projects.
+  Git guard, a browser guard for production URLs, preflight before a merge, commit checks, a stray-script reminder — silent outside agent-kit projects.
   :::
 
   :::u-page-feature

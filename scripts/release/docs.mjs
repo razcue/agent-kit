@@ -39,7 +39,7 @@ const cap = (s) => s.replace(/^./, (c) => c.toUpperCase())
 const page = (title, description, icon, body) => `---\ntitle: ${title}\ndescription: ${description}\nnavigation:\n  icon: ${icon}\n---\n\n${body.trim()}\n`
 
 // agent-kit.json fields that are not fixed-choice questions.
-const CONFIG_FIELDS = [
+export const CONFIG_FIELDS = [
   ["name", "Project name (kebab-case).", "folder name"],
   ["kind", "Setup kind: what `init` scaffolded.", "asked"],
   ["apps", "Monorepo apps (`web`, `app`, `docs`); empty for other kinds.", "`web,app,docs`"],
@@ -47,7 +47,7 @@ const CONFIG_FIELDS = [
   ["technicalLevel", "How the agent talks to you.", "`technical`"],
   ["language", "Agent reply language.", "`en`"],
   ["methodology", "SDD, or SDD + TDD (tests first, enforced by preflight).", "`sdd-tdd`"],
-  ["commitConvention", "Conventional Commits checked by commitlint, or free-form.", "`conventional`"],
+  ["commitConvention", "Conventional Commits checked by commitlint, or free-form; installs the matching commit skill (`commit-conventional` or `commit-free`) in `.claude/skills/`.", "`conventional`"],
   ["gitFlow", "What the agent may do with git (enforced by a hook).", "`pr`"],
   ["mainBranch", "The main (production) branch: detected from git at setup (origin's HEAD, or the only main / master / trunk / production / prod branch), asked when not sure; `upgrade` re-checks that it exists. Preflight compares against it; the git guard protects it.", "detected, else `main`"],
   ["testIgnore", "Paths without unit tests (thin route handlers).", "`apps/*/server/api/` in the monorepo"],
@@ -58,6 +58,10 @@ const CONFIG_FIELDS = [
   ["qa.testData", "Supabase seed / purge scripts (Supabase projects only).", "`true` on Supabase"],
   ["qa.testPrefix", "Marker every test row starts with.", "`TEST_`"],
   ["qa.testDataDir", "Where the test-data scripts live.", "`supabase/test-data`"],
+  ["qa.forbiddenHosts", "Production hosts Claude never opens in a browser (the browser guard also blocks their subdomains).", "`[]`"],
+  ["qa.devUrl", "Where the `qa` skill runs the checklist in the browser.", "`http://localhost:3000`"],
+  ["db.targets", "Supabase projects: databases `agent-kit db` checks may run on — `{ name, kind, urlEnv }`, kinds `local` / `dev` / `staging` / `test`; the URL stays in the env var.", "`local` from `DATABASE_URL`"],
+  ["db.migrationsDir", "Supabase projects: the migrations folder `agent-kit db applied` reads.", "`supabase/migrations`"],
   ["kitVersion", "Kit version that last wrote the setup (drives the upgrade notice).", "written by init"],
 ]
 

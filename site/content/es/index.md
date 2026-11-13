@@ -2,7 +2,7 @@
 seo:
   title: agent-kit — un arnés mínimo para Claude Code
   description: Responde unas preguntas y obtén un proyecto que tu agente entiende. Reglas aplicadas por hooks, un contexto de sesión pequeño, trabajo que se retoma, specs vivas trazadas a los tests y QA que sigue a las specs.
-sourceHash: e29d62103650
+sourceHash: ef33c92888c1
 ---
 
 ::u-page-hero
@@ -263,7 +263,7 @@ Lo que obtienes
   Garantías que se aplican
 
   #description
-  Git guard, preflight antes de fusionar, revisión de commits y un aviso de scripts perdidos; en silencio fuera de los proyectos agent-kit.
+  Git guard, un guard del navegador para las URLs de producción, preflight antes de fusionar, revisión de commits y un aviso de scripts perdidos; en silencio fuera de los proyectos agent-kit.
   :::
 
   :::u-page-feature
