@@ -8,6 +8,7 @@ description: Spec-driven lane (SDD × TDD) for big or risky work — a new modul
 Living specs in `work/specs/<capability>/spec.md` say how the system behaves **now**. A change says how it will differ. Create it with `node <scripts>/work.mjs new change <slug> [--title "…"]` → `work/changes/NNN-slug/{proposal,plan,tasks}.md` (board updated). Delta specs go in `specs/<capability>.md` from this skill's `templates/delta.md`. **Notation** (EARS, scenarios, ZOMBIES tags, ids): `references/notation.md` — read it before writing a delta. Keep files short: contracts, not essays.
 
 ## 1. Ground (no writing yet)
+- **Another item active?** If the session context lists active work and this request is unrelated (a new topic, an urgent fix elsewhere), park it first: `node <scripts>/work.mjs park <id> --note "<where it stopped>"`, and tell the user in one line ("Parked 012 bots; next: test the SMS channel"). A request that continues the active item (a fix inside it, its next task) does not park it. Parked work comes back with `work.mjs resume <id | words>`.
 - Search knowledge for the domain words (`knowledge.mjs find …`) and read only the hits that matter.
 - `specs.mjs list`, then read the living specs of the capabilities this touches — they are the source of truth for current behaviour.
 - Read the code the change touches. Note existing patterns.

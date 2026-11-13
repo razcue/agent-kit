@@ -9,6 +9,8 @@ import { STATE_DIR, compareVersions, findProjectDir, globalKnowledge, hookLog, p
 import { collect } from "./knowledge.mjs"
 import { collectScripts } from "./scripts.mjs"
 import { ACTIVE, collectWork } from "./work.mjs"
+import { tryGit } from "./changes.mjs"
+import { checkpointName } from "./checkpoint.mjs"
 import { livingSpecs, parseSpec } from "./specs.mjs"
 
 // Claude Code caps a hook's additionalContext at 10,000 characters; stay under it.
@@ -66,10 +68,11 @@ export function driftNotice(projectVersion, plugin) {
   return `agent-kit ${plugin} is newer than this project's setup (${projectVersion}). Suggest to the user, once: run the agent-kit CLI's \`upgrade\` command, npm package @razcue/agent-kit version ${plugin} (asks only new questions, shows what's new).`
 }
 
-/** "Where we left off": last checkpoint + active work with its next task. */
-export function resumeSection(dir, now = Date.now()) {
+/** "Where we left off": the current branch's checkpoint (else the latest) + active work + parked work. */
+export function resumeSection(dir, now = Date.now(), branch = tryGit(dir, ["rev-parse", "--abbrev-ref", "HEAD"])) {
   const out = []
-  const file = join(dir, STATE_DIR, "checkpoint.json")
+  const own = join(dir, STATE_DIR, "checkpoints", checkpointName(branch))
+  const file = branch && existsSync(own) ? own : join(dir, STATE_DIR, "checkpoint.json")
   if (existsSync(file)) {
     try {
       const c = JSON.parse(readFileSync(file, "utf8"))
@@ -84,7 +87,29 @@ export function resumeSection(dir, now = Date.now()) {
   }
   for (const w of collectWork(dir).filter((w) => ACTIVE.has(w.status)))
     out.push(`- ${w.kind} \`${w.path}\` — ${w.status}${w.total ? `, ${w.done}/${w.total} tasks` : ""}${w.next ? `; next: ${w.next}` : ""}`)
-  return out.length ? ["## Resume", ...out, "If the user's request continues this work, pick up from the next task.", ""] : []
+  const parked = parkedSection(dir, branch)
+  if (!out.length && !parked.length) return []
+  return ["## Resume", ...out, ...parked, "If the user's request continues this work, pick up from the next task; parked work comes back with `work.mjs resume <id | words>`.", ""]
+}
+
+/** Parked items: the current branch's first, then the others with their branch; at most 8. */
+export function parkedSection(dir, branch, max = 8) {
+  const parked = collectWork(dir).filter((w) => w.status === "parked")
+  if (!parked.length) return []
+  const sorted = [...parked.filter((w) => w.branch === branch), ...parked.filter((w) => w.branch !== branch)]
+  const lines = sorted
+    .slice(0, max)
+    .map((w) => `- ${w.kind} \`${w.id}\`${w.branch && w.branch !== branch ? ` (${w.branch})` : ""}${w.next ? `; next: ${w.next}` : ""}${w.note ? ` — ${w.note}` : ""}`)
+  if (sorted.length > max) lines.push(`… ${sorted.length - max} more: \`agent-kit work status\``)
+  return ["Parked:", ...lines]
+}
+
+/** After a compaction (SessionStart source "compact"): one line suggesting a fresh session. */
+export function compactNudge(dir, source) {
+  if (source !== "compact") return null
+  const active = collectWork(dir).filter((w) => ACTIVE.has(w.status))
+  const what = active.length ? ` (${active.map((w) => `${w.kind} ${w.id}`).join(", ")})` : ""
+  return `The conversation was just compacted. Suggest to the user, once: the work state is saved in work/${what}, so a fresh session (\`/clear\`) continues from it with a smaller context.`
 }
 
 /** One line naming the living specs (never their content), or null when there are none. */
@@ -132,6 +157,12 @@ const GIT = {
 }
 
 function main() {
+  let input = {}
+  try {
+    input = JSON.parse(readFileSync(0, "utf8") || "{}")
+  } catch {
+    /* no or bad input: a normal start */
+  }
   const dir = findProjectDir()
   hookLog("SessionStart", dir ?? "(no project)")
   const project = readProject(dir)
@@ -160,6 +191,8 @@ function main() {
   ]
 
   out.push(...resumeSection(dir))
+  const nudge = compactNudge(dir, input?.source)
+  if (nudge) out.push(nudge, "")
 
   const entries = collect().filter((e) => e.status === "active" || e.status === "proposed")
   const g = globalKnowledge()

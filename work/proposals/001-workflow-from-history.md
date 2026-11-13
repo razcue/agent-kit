@@ -1,5 +1,5 @@
 ---
-status: accepted # proposed | accepted | rejected | done — P2, P4, P6, P7, P8 shipped in change 008 (0.15.0); P1 later; P3, P5 to discuss
+status: accepted # proposed | accepted | rejected | done — P2, P4, P6, P7, P8 shipped in 008 (0.15.0); P3 in 009, P5 in 010 (0.16.0); P1 (eaerp) later
 kind: workflow
 date: 2026-11-12
 from: Claude Code history of active projects (2026-09-12 → 2026-11-12)

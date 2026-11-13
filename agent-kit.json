@@ -11,7 +11,8 @@
   "gitFlow": "read-only",
   "mainBranch": "master",
   "testIgnore": [
-    "templates/"
+    "templates/",
+    "test/helpers/"
   ],
   "stack": "none",
   "qa": {

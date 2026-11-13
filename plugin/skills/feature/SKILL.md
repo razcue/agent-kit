@@ -5,12 +5,13 @@ description: Use BEFORE making any small code change — a fix, a tweak, a small
 
 # Fast-track lane
 
+0. **Another item active?** If the session context lists active work and this request is unrelated (a new topic, an urgent fix elsewhere), park it first: `node <scripts>/work.mjs park <id> --note "<where it stopped>"`, and tell the user in one line ("Parked 012 bots; next: test the SMS channel"). A request that continues the active item (a fix inside it, its next task) does not park it. Parked work comes back with `work.mjs resume <id | words>`.
 1. **Check the lane.** More than ~3 files, a migration, a permission or a money rule → stop and use the `spec` skill instead. Say so in one line.
    - **A list of cosmetic tweaks** (labels, spacing, alignment, column order, icons, formats, texts — no schema, permission, money or business-rule change) stays here as one feature file, one task per item, however many files they touch. An item that isn't cosmetic goes to the `spec` lane on its own; say which in one line and carry on with the rest.
 2. **Open a feature file** with `node <scripts>/work.mjs new feature <slug> [--title "…"]` (next free number, updates the board) — skip it only for a one-line edit. It looks like:
    ```markdown
    ---
-   status: in-progress # in-progress | done
+   status: in-progress # in-progress | parked | done
    ---
    # <Goal in one line>
    Assumed business rules: none

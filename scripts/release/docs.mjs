@@ -78,7 +78,7 @@ export function generatedPages(src) {
         "",
         s.description,
         "",
-        `- **Origin**: ${s.origin === "plugin" ? "plugin (every project)" : `template (installed in \`.claude/skills/\` of projects ${s.name.startsWith("commit-") ? "with that commit convention" : "on that stack"})`}`,
+        `- **Origin**: ${s.origin === "plugin" ? "plugin (every project)" : `template (installed in \`.claude/skills/\` of projects ${s.name.startsWith("commit-") ? "with that commit convention" : s.name === "prod-fix" ? "that use Supabase" : "on that stack"})`}`,
         ...(s.files.length ? [`- **Files**: ${s.files.map((f) => `\`${f}\``).join(", ")}`] : []),
       ].join("\n"),
     )

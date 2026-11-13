@@ -27,6 +27,7 @@ export const CASES = [
   ["commit-conventional", "Give me a commit message for the unstaged changes, check previous commits on structure and language."],
   ["commit-free", "Give me a commit message as WIP so I can move to another branch.", "free"],
   ["qa", "Run the QA checklist against localhost in Chrome and record the results."],
+  ["prod-fix", "I have an urgent issue in production: some cash balances are wrong after yesterday's collections. Help me fix the data."],
   ["preflight", "What do I need to do before merging this branch to production?"],
   ["stack-nuxt-supabase", "Add a server route in apps/app that lists invoices from Supabase."],
   ["stack-nuxt-content-site", "Add a contact page to the site with our phone number and a short text.", "site"],

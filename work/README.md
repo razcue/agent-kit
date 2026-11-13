@@ -9,4 +9,6 @@
 | `features/NNN-slug.md` | Fast-track work (`feature` skill); a behaviour change edits its living spec in place. |
 | `BOARD.md` | Generated overview (`work.mjs board`). |
 
-Tests that prove a scenario start their name with its id (`it("auth.R2.S2 …")`); `specs.mjs trace` lists gaps. Tools: `agent-kit specs lint|next|merge|trace|list`, `agent-kit work status|board|trace|new`.
+Tests that prove a scenario start their name with its id (`it("auth.R2.S2 …")`); `specs.mjs trace` lists gaps. Tools: `agent-kit specs lint|next|merge|trace|list`, `agent-kit work status|board|trace|new|park|resume`.
+
+**Parked work**: switching topic sets the active item to `status: parked` with its branch, date and a note on where it stopped (`agent-kit work park <id> --note "…"`); the session start lists parked items (current branch first) and `agent-kit work resume <id | words>` brings one back. Checkpoints are kept per branch in `.agent-kit/checkpoints/`.

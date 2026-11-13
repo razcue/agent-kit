@@ -8,6 +8,9 @@ import { git, tryGit } from "./changes.mjs"
 import { STATE_DIR, findProjectDir, hookLog } from "./config.mjs"
 import { ACTIVE, collectWork } from "./work.mjs"
 
+/** File name of a branch's checkpoint in `.agent-kit/checkpoints/` (`feat/x` → `feat__x.json`). Pure. */
+export const checkpointName = (branch) => `${String(branch || "HEAD").replace(/[\\/]/g, "__").replace(/[^\w.@-]/g, "_")}.json`
+
 export function snapshot(project) {
   let porcelain = ""
   try {
@@ -34,8 +37,11 @@ function main() {
     const project = findProjectDir()
     hookLog("Stop", project ?? "(no project)")
     if (!project) return
-    mkdirSync(join(project, STATE_DIR), { recursive: true })
-    writeFileSync(join(project, STATE_DIR, "checkpoint.json"), `${JSON.stringify(snapshot(project), null, 2)}\n`)
+    const snap = `${JSON.stringify(snapshot(project), null, 2)}\n`
+    mkdirSync(join(project, STATE_DIR, "checkpoints"), { recursive: true })
+    // Latest overall, plus one per branch so a hotfix branch can't overwrite another branch's resume point.
+    writeFileSync(join(project, STATE_DIR, "checkpoint.json"), snap)
+    writeFileSync(join(project, STATE_DIR, "checkpoints", checkpointName(JSON.parse(snap).branch)), snap)
   } catch {
     // a checkpoint must never disturb the session
   }

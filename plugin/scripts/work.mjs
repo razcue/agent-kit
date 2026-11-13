@@ -8,10 +8,12 @@
 //   node work.mjs board               regenerate work/BOARD.md
 //   node work.mjs trace [NNN]         scenarios (or legacy AC-n) → tests or ✅ checks
 //   node work.mjs new feature|change <slug> [--title "…"]   next number + files from the templates
+//   node work.mjs park <id> [--note "where it stopped"]      set an active item aside (branch + next task kept)
+//   node work.mjs resume <id | words>                         bring a parked item back to its previous status
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs"
 import { basename, join } from "node:path"
 import { pathToFileURL } from "node:url"
-import { repoRoot } from "./changes.mjs"
+import { repoRoot, tryGit } from "./changes.mjs"
 import { PLUGIN_ROOT, findProjectDir } from "./config.mjs"
 import { parseFrontmatter } from "./knowledge.mjs"
 import { changeScenarios, lintProject, listChanges, livingSpecs, parseSpec, scenarioChecks, testFiles, traceScenarios } from "./specs.mjs"
@@ -35,7 +37,7 @@ export function collectWork(project) {
     for (const file of readdirSync(features).filter((f) => f.endsWith(".md")).sort()) {
       const text = readFileSync(join(features, file), "utf8")
       const { data } = parseFrontmatter(text)
-      items.push({ kind: "feature", id: basename(file, ".md"), path: `work/features/${file}`, title: title(text, file), status: data.status || "in-progress", ...progress(text) })
+      items.push({ kind: "feature", id: basename(file, ".md"), path: `work/features/${file}`, title: title(text, file), status: data.status || "in-progress", branch: data.branch, note: data.note, ...progress(text) })
     }
   for (const c of listChanges(project))
     items.push({
@@ -45,12 +47,84 @@ export function collectWork(project) {
       title: title(c.text, c.id),
       status: c.status,
       merged: c.merged,
+      branch: parseFrontmatter(c.text).data.branch,
+      note: parseFrontmatter(c.text).data.note,
       ...progress(c.tasksText),
       specText: c.text,
       tasksText: c.tasksText,
       deltas: c.deltas,
     })
   return items.sort((a, b) => (a.kind === b.kind ? a.id.localeCompare(b.id) : a.kind === "feature" ? -1 : 1))
+}
+
+// ── parking ──────────────────────────────────────────────────────────────
+/**
+ * Frontmatter fields set (string) or removed (null), other lines untouched; a replaced
+ * value keeps its trailing ` # comment`. Pure.
+ */
+export function setFrontmatter(text, fields) {
+  const has = text.startsWith("---\n") && text.indexOf("\n---", 4) !== -1
+  const end = has ? text.indexOf("\n---", 4) : -1
+  const lines = has ? text.slice(4, end).split("\n") : []
+  const done = new Set()
+  const out = []
+  for (const line of lines) {
+    const m = line.match(/^([\w-]+):\s*(.*)$/)
+    if (!m || !(m[1] in fields)) {
+      out.push(line)
+      continue
+    }
+    done.add(m[1])
+    if (fields[m[1]] === null) continue
+    const comment = m[2].match(/\s+#.*$/)?.[0] ?? ""
+    out.push(`${m[1]}: ${fields[m[1]]}${comment}`)
+  }
+  for (const [k, v] of Object.entries(fields)) if (!done.has(k) && v !== null) out.push(`${k}: ${v}`)
+  return `---\n${out.join("\n")}${has ? text.slice(end) : `\n---\n${text}`}`
+}
+
+const workFile = (project, w) => join(project, w.kind === "feature" ? w.path : join(w.path, listChanges(project).find((c) => c.id === w.id)?.file ?? "proposal.md"))
+const byRef = (w, ref) => w.id === ref || w.id.startsWith(`${ref}-`)
+const currentBranch = (project) => tryGit(project, ["rev-parse", "--abbrev-ref", "HEAD"]) ?? "HEAD"
+const oneLine = (s) => String(s ?? "").replace(/\s+/g, " ").trim()
+
+/** Park an active feature or change: status parked + branch, date, previous status, note. */
+export function parkWork(project, ref, { note = "", branch, date = new Date().toISOString().slice(0, 10) } = {}) {
+  const items = collectWork(project).filter((w) => byRef(w, String(ref)))
+  const active = items.filter((w) => ACTIVE.has(w.status))
+  if (!active.length) {
+    if (items.length) throw new Error(`${items[0].id} is ${items[0].status}`)
+    throw new Error(`no active item ${ref}`)
+  }
+  if (active.length > 1) throw new Error(`"${ref}" matches ${active.map((w) => w.id).join(", ")}`)
+  const w = active[0]
+  const file = workFile(project, w)
+  const fields = { status: "parked", branch: branch ?? currentBranch(project), parked: date, parkedFrom: w.status }
+  if (oneLine(note)) fields.note = oneLine(note)
+  writeFileSync(file, setFrontmatter(readFileSync(file, "utf8"), fields))
+  return { item: w, message: `parked ${w.kind} ${w.id} (${fields.branch})${w.next ? `; next: ${w.next}` : ""}` }
+}
+
+/** Resume one parked item by id or words (all must appear in its id or title). */
+export function resumeWork(project, query) {
+  const parked = collectWork(project).filter((w) => w.status === "parked")
+  const q = String(query ?? "").trim()
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+  let hits = parked.filter((w) => byRef(w, q))
+  if (!hits.length) hits = parked.filter((w) => words.length && words.every((x) => `${w.id} ${w.title}`.toLowerCase().includes(x)))
+  if (!hits.length) throw new Error(`no parked item matches "${q}"${parked.length ? ` (parked: ${parked.map((w) => w.id).join(", ")})` : ""}`)
+  if (hits.length > 1) throw new Error(`"${q}" matches several parked items: ${hits.map((w) => w.id).join(", ")}; name one`)
+  const w = hits[0]
+  const file = workFile(project, w)
+  const { data } = parseFrontmatter(readFileSync(file, "utf8"))
+  const back = data.parkedFrom || (w.kind === "feature" ? "in-progress" : "approved")
+  writeFileSync(file, setFrontmatter(readFileSync(file, "utf8"), { status: back, parked: null, parkedFrom: null }))
+  const here = currentBranch(project)
+  return {
+    item: w,
+    message: `resumed ${w.kind} ${w.id} (${back}): branch ${data.branch ?? "?"}; next: ${w.next ?? "—"}${data.note ? `; note: ${data.note}` : ""}`,
+    warning: data.branch && data.branch !== here ? `parked on ${data.branch}; switch branch first (the user runs git)` : null,
+  }
 }
 
 // ── legacy acceptance criteria (`**AC-n**` + `NNN/AC-n` in tests) ──────────
@@ -114,7 +188,7 @@ export function nextNumber(names) {
 }
 
 const FEATURE_TEMPLATE = (title) => `---
-status: in-progress # in-progress | done
+status: in-progress # in-progress | parked | done
 ---
 
 # ${title}
@@ -221,7 +295,20 @@ export function main(argv) {
     }
     return missing ? 1 : 0
   }
-  console.log('usage: work.mjs status | board | trace [NNN] | new feature|change <slug> [--title "…"]')
+  if (cmd === "park" || cmd === "resume") {
+    try {
+      const n = argv.indexOf("--note")
+      const r = cmd === "park" ? parkWork(project, id, { note: n !== -1 ? argv[n + 1] : "" }) : resumeWork(project, argv.slice(1).filter((a) => !a.startsWith("--")).join(" "))
+      writeFileSync(join(project, "work", "BOARD.md"), renderBoard(collectWork(project)))
+      console.log(r.message)
+      if (r.warning) console.log(`warning: ${r.warning}`)
+      return 0
+    } catch (e) {
+      console.error(e.message)
+      return 1
+    }
+  }
+  console.log('usage: work.mjs status | board | trace [NNN] | new feature|change <slug> [--title "…"] | park <id> [--note "…"] | resume <id | words>')
   return 2
 }
 

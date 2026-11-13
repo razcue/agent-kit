@@ -1,6 +1,6 @@
 ---
 id: NNN-slug
-status: draft # draft | approved | in-progress | done | dropped
+status: draft # draft | approved | in-progress | parked | done | dropped
 ---
 
 # <Title>

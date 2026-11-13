@@ -27,7 +27,7 @@ export function uninstall(target, { dryRun = false } = {}) {
     const next = stripSettings(readJson(settingsPath))
     plan.push([".claude/settings.json", next ? "remove the plugin and git-flow rules" : "delete (only agent-kit entries)", () => (next ? writeFileSync(settingsPath, `${JSON.stringify(next, null, 2)}\n`) : rmSync(settingsPath))])
   }
-  for (const skill of [...Object.values(STACK_SKILLS), ...Object.values(COMMIT_SKILLS)]) {
+  for (const skill of [...Object.values(STACK_SKILLS), ...Object.values(COMMIT_SKILLS), "prod-fix"]) {
     const rel = `.claude/skills/${skill}`
     if (existsSync(join(dir, rel))) plan.push([rel, "delete (project skill installed by agent-kit)", () => rmSync(join(dir, rel), { recursive: true })])
   }

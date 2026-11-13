@@ -12,6 +12,7 @@ import { createPrompter } from "./prompt.mjs"
 import { SUPABASE_REF, withSupabaseMcp } from "./lifecycle.mjs"
 import { DEFAULT_QA, syncQa } from "../../plugin/scripts/qa.mjs"
 import { hostOf } from "../../plugin/scripts/browser-guard.mjs"
+import { DEFAULT_DB, parseTargets } from "../../plugin/scripts/db-check.mjs"
 import { CHANNELS } from "./channels.mjs"
 
 const TEMPLATES = fileURLToPath(new URL("../../templates/", import.meta.url))
@@ -367,6 +368,8 @@ function parseFlags(flags) {
     if (!hostOf(flags["dev-url"])) throw new Error("--dev-url: a URL, e.g. http://localhost:3000")
     out.devUrl = String(flags["dev-url"]).trim()
   }
+  if (flags["db-target"] !== undefined) out.dbTargets = parseTargets(flags["db-target"])
+  if (flags["migrations-dir"] !== undefined) out.migrationsDir = String(flags["migrations-dir"]).replace(/\/+$/, "")
   if (flags["supabase-mcp"]) {
     if (!SUPABASE_REF.test(flags["supabase-mcp"])) throw new Error("--supabase-mcp: the 20-character project ref")
     out.supabaseMcp = flags["supabase-mcp"]
@@ -467,6 +470,23 @@ export async function init(target, flags) {
       forbiddenHosts,
       devUrl,
     }
+    // Databases agent checks may run on (Supabase projects): named targets, URL in an env var, never production.
+    if (supabaseDb) {
+      const prevDb = previous?.db
+      let targets = given.dbTargets ?? prevDb?.targets
+      if (!targets && p)
+        targets = parseTargets(
+          (await p.text(
+            "Databases agent checks may run on — name:kind:ENV_VAR, comma-separated (kinds: local, dev, staging, test; the env var holds the URL)",
+            "local:local:DATABASE_URL",
+          )) || "local:local:DATABASE_URL",
+        )
+      const migrationsDir =
+        given.migrationsDir ??
+        prevDb?.migrationsDir ??
+        (p && cfg.kind === "existing" ? ((await p.text("Migrations folder", DEFAULT_DB.migrationsDir)) ?? "").trim().replace(/\/+$/, "") || DEFAULT_DB.migrationsDir : DEFAULT_DB.migrationsDir)
+      cfg.db = { targets: targets?.length ? targets : DEFAULT_DB.targets, migrationsDir }
+    }
     cfg.kitVersion = KIT_VERSION
     const offerMcp = cfg.kind === "monorepo" ? cfg.apps.includes("app") : cfg.kind === "existing"
     cfg.supabaseMcp = given.supabaseMcp ?? previous?.supabaseMcp
@@ -525,6 +545,9 @@ export async function init(target, flags) {
     // The stack's conventions skill, managed by the kit: refreshed on every init/upgrade.
     const stackSkill = STACK_SKILLS[cfg.stack]
     if (stackSkill) w.copyTree(join(TEMPLATES, "skills", stackSkill), `.claude/skills/${stackSkill}`, { overwrite: true })
+    // Supabase projects get the production-fix skill; it goes (backed up) when Supabase does.
+    if (supabaseDb) w.copyTree(join(TEMPLATES, "skills", "prod-fix"), ".claude/skills/prod-fix", { overwrite: true })
+    else w.remove(".claude/skills/prod-fix")
     // The commit skill of the chosen convention; the other one goes (backed up).
     for (const [convention, skill] of Object.entries(COMMIT_SKILLS))
       if (convention === cfg.commitConvention) w.copyTree(join(TEMPLATES, "skills", skill), `.claude/skills/${skill}`, { overwrite: true })

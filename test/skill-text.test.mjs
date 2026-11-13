@@ -84,3 +84,33 @@ test("commits.R3.S1 commits.R3.S2 commits.R3.S3 commits.R3.S4 commit-message req
   assert.match(commitSkills[0], /\*\*`wip`\*\*/)
   assert.match(commitSkills[1], /`WIP:`/)
 })
+
+test("resume.R6.S1 resume.R6.S2 feature and spec park the active item on a topic switch, not on the same topic", () => {
+  for (const name of ["feature", "spec"]) {
+    const text = skill(name)
+    assert.match(text, /work\.mjs park <id> --note/, name)
+    assert.match(text, /one line/, name)
+    assert.match(text, /continu\w+ the active item[^.]*does not park/i, name)
+  }
+})
+
+test("database.R8.S2 prod-fix orders the four steps, stops for the user's result, refuses after a failed simulation or guard", () => {
+  const text = read("templates/skills/prod-fix/SKILL.md")
+  const at = (s) => text.indexOf(s)
+  assert.ok(at("## 1. Detect") < at("## 2. Dry run") && at("## 2. Dry run") < at("## 3. Apply") && at("## 3. Apply") < at("## 4. Verify"))
+  assert.equal((text.match(/\*\*stop\*\*/g) ?? []).length, 3)
+  assert.match(text, /Never move on after a failed or unexpected simulation/)
+  assert.match(text, /If the guard fires, go back to step 1/)
+  assert.match(text, /Never run anything against production yourself/)
+  assert.match(text, /`env` knowledge entry/)
+})
+
+test("database.R9.S1 database.R9.S2 the stack skill sends database checks to db-check or kept scripts, never a temporary harness", () => {
+  const ref = read("templates/skills/stack-nuxt-supabase/references/db-checks.md")
+  for (const cmd of ["agent-kit db migration", "agent-kit db run", "agent-kit db applied"]) assert.match(ref, new RegExp(cmd), cmd)
+  assert.match(ref, /scripts\/db\//)
+  assert.match(ref, /@tags[^\n]*(local|dev)/)
+  assert.match(ref, /PGlite/)
+  assert.match(ref, /ask the user/i)
+  assert.match(read("templates/skills/stack-nuxt-supabase/SKILL.md"), /references\/db-checks\.md/)
+})
