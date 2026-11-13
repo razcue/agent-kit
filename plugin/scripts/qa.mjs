@@ -16,7 +16,7 @@ import { livingSpecs, parseSpec } from "./specs.mjs"
 
 export const RESULTS = ["pass", "fail", "blocked", "n/a"]
 export const QA_DIR = "work/qa"
-export const DEFAULT_QA = { checklist: true, testData: false, testPrefix: "TEST_", testDataDir: "supabase/test-data" }
+export const DEFAULT_QA = { checklist: true, testData: false, testPrefix: "TEST_", testDataDir: "supabase/test-data", forbiddenHosts: [], devUrl: "http://localhost:3000" }
 
 /** The project's QA settings; a project set up before QA existed (no `qa` key) has it off until `upgrade` asks. */
 export const qaConfig = (project) => {

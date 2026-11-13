@@ -18,7 +18,7 @@ const read = (dir, rel) => readFileSync(join(dir, rel), "utf8")
 test("qa.R1.S1 qa.R8.S1 defaults on a Supabase project: checklist + test data scaffolded, init migration has _env", () => {
   const dir = tmp()
   cli("init", dir, "--yes", "--name", "shop", "--apps", "web,app", "--git", "pr")
-  assert.deepEqual(cfg(dir).qa, { checklist: true, testData: true, testPrefix: "TEST_", testDataDir: "supabase/test-data" })
+  assert.deepEqual(cfg(dir).qa, { checklist: true, testData: true, testPrefix: "TEST_", testDataDir: "supabase/test-data", forbiddenHosts: [], devUrl: "http://localhost:3000" })
   for (const f of ["env.sql", "seed.sql", "purge.sql", "README.md"]) assert.ok(existsSync(join(dir, "supabase/test-data", f)), f)
   assert.match(read(dir, "supabase/test-data/seed.sql"), /starts_with\(codigo, 'TEST_'\)/)
   assert.doesNotMatch(read(dir, "supabase/test-data/seed.sql"), /__PREFIX__|__DIR__/)
@@ -66,4 +66,25 @@ test("qa.R10.S3 upgrade of a project set up before QA: defaults added, existing 
   assert.match(out, /QA/)
   assert.equal(cfg(dir).qa.checklist, true)
   assert.equal(read(dir, "supabase/test-data/seed.sql"), "-- kept\n")
+})
+
+test("qa.R13.S1 production URLs stored as hosts, dev URL stored", () => {
+  const dir = tmp()
+  cli("init", dir, "--yes", "--kind", "blank", "--name", "hosts", "--git", "pr", "--prod-hosts", "https://erp.example.com/app,shop.example.com", "--dev-url", "http://localhost:3000")
+  assert.deepEqual(cfg(dir).qa.forbiddenHosts, ["erp.example.com", "shop.example.com"])
+  assert.equal(cfg(dir).qa.devUrl, "http://localhost:3000")
+})
+
+test("qa.R13.S2 nothing given: no forbidden hosts, localhost dev URL", () => {
+  const dir = tmp()
+  cli("init", dir, "--yes", "--kind", "blank", "--name", "nohosts", "--git", "pr")
+  assert.deepEqual(cfg(dir).qa.forbiddenHosts, [])
+  assert.equal(cfg(dir).qa.devUrl, "http://localhost:3000")
+})
+
+test("qa.R13.S3 upgrade keeps the forbidden hosts", () => {
+  const dir = tmp()
+  cli("init", dir, "--yes", "--kind", "blank", "--name", "keep", "--git", "pr", "--prod-hosts", "erp.example.com")
+  cli("upgrade", dir, "--yes")
+  assert.deepEqual(cfg(dir).qa.forbiddenHosts, ["erp.example.com"])
 })

@@ -10,11 +10,11 @@ import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { git, repoRoot } from "./changes.mjs"
 
-export const TYPES = ["build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test"]
+export const TYPES = ["build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test", "wip"]
 export const HEADER_MAX = 72
 
 /**
- * The error-level rules of @commitlint/config-conventional (header limited to 72),
+ * The error-level rules of @commitlint/config-conventional (header limited to 72, wip added),
  * without dependencies — used when the project has no commitlint and by the git
  * guard. Parity with real commitlint is pinned in test/commit.test.mjs.
  * @returns {string[]} problems; empty when valid

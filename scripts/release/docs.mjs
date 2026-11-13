@@ -78,7 +78,7 @@ export function generatedPages(src) {
         "",
         s.description,
         "",
-        `- **Origin**: ${s.origin === "plugin" ? "plugin (every project)" : "template (installed in `.claude/skills/` of projects on that stack)"}`,
+        `- **Origin**: ${s.origin === "plugin" ? "plugin (every project)" : `template (installed in \`.claude/skills/\` of projects ${s.name.startsWith("commit-") ? "with that commit convention" : "on that stack"})`}`,
         ...(s.files.length ? [`- **Files**: ${s.files.map((f) => `\`${f}\``).join(", ")}`] : []),
       ].join("\n"),
     )
@@ -86,7 +86,7 @@ export function generatedPages(src) {
   const hooks = [
     "| Event | Matcher | Script | What it does |",
     "|---|---|---|---|",
-    ...src.hooks.map((h) => `| \`${h.event}\` | ${h.matcher ? `\`${h.matcher}\`` : "—"} | \`${h.script}\` | ${h.summary} |`),
+    ...src.hooks.map((h) => `| \`${h.event}\` | ${h.matcher ? `\`${h.matcher.replaceAll("|", "\\|")}\`` : "—"} | \`${h.script}\` | ${h.summary} |`),
   ].join("\n")
   const scripts = src.scripts
     .map((s) => [`## ${s.name}`, "", s.summary, ...(s.usage.length ? ["", "```bash", ...s.usage, "```"] : [])].join("\n"))

@@ -15,8 +15,10 @@ Living specs in `work/specs/<capability>/spec.md` say how the system behaves **n
 ## 2. Proposal + delta specs → **stop for approval**
 - `proposal.md`: why, what changes (in / out), capabilities touched, open questions.
 - One delta per capability: ADDED requirements (ids from `specs.mjs next <cap>`), MODIFIED (whole block as it must read after), REMOVED (with reason). Each requirement is one EARS sentence; its scenarios are Given/When/Then, each tagged with the ZOMBIES category it covers. Money, permissions and data rules always get `@exception` / `@boundary` scenarios.
+- **Assumed business rules** (a section of `proposal.md`): every rule of the business the change depends on that the user didn't state and no knowledge entry records (who may do it, when money moves, what a status means). One line each, or "none".
 - `specs.mjs lint NNN` must report no errors.
-- Show the user the requirements with their scenarios and the open questions. Do not continue until they approve. Record answers in the proposal; set `status: approved`.
+- Ask the assumed rules as click options (AskUserQuestion: the rule as you understood it, recommended first, plus the likely alternatives), at most 4 per round, more rounds when needed. No code until every rule is answered. A rule the user corrects replaces the assumption in the proposal and becomes a `business` knowledge entry (`knowledge` skill).
+- Show the user the requirements with their scenarios and the open questions. Do not continue until they approve (click options: approve / change something). Record answers in the proposal; set `status: approved`.
 
 ## 3. Plan
 `plan.md`: files to add/change, schema and RPC changes, risks. If the session context lists QA test data: plan the fixtures per scenario with ZOMBIES (stack skill `references/test-data.md`). Link knowledge with `[[name]]`. A choice with lasting impact → `decide` skill, linked.

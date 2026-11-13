@@ -24,7 +24,7 @@ describe("live", () => {
     assert.ok(failures(inspect([init, ctx, blocked, nudge]), true).includes("Stop checkpoint not written")))
   it("Interface: reports exactly the missing skills", () => {
     const partial = JSON.stringify({ type: "system", subtype: "init", plugins: [{ name: "agent-kit" }], skills: ["agent-kit:spec"] })
-    assert.match(failures(inspect([partial, ctx, blocked], TRACE), true)[0], /skills missing: adopt, commit, decide/)
+    assert.match(failures(inspect([partial, ctx, blocked], TRACE), true)[0], /skills missing: adopt, decide, feature/)
   })
   it("Exceptions: ignores non-JSON lines (warnings on stderr)", () => assert.equal(inspect(["Warning: x", init]).plugin, true))
 })

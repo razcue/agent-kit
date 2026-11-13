@@ -1,5 +1,5 @@
 {
-  "description": "agent-kit: session context + resume, git-flow guard, stray-script reminder, end-of-turn checkpoint",
+  "description": "agent-kit: session context + resume, git-flow guard, production browser guard, stray-script reminder, end-of-turn checkpoint",
   "hooks": {
     "SessionStart": [
       {
@@ -19,6 +19,16 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/git-guard.mjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*__(navigate|browser_batch|javascript_tool)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/browser-guard.mjs\"",
             "timeout": 10
           }
         ]

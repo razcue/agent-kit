@@ -2,6 +2,9 @@
 
 <!-- appended by `knowledge.mjs index` -->
 
+## 2026-11-13
+- added meta/interaction-defaults — Ask choices as click options (AskUserQuestion), at most 4 per round, recommended first; explain and write docs in the profile language, another language only when the user asks.
+
 ## 2026-10-10
 - changed meta/work-lanes — Answer (read-only), Fast-track (≤3 files, no schema/permission/money) or Spec (proposal + deltas → approval → verified scenarios → merged living specs).
 

@@ -9,6 +9,7 @@ export const HELP = `agent-kit — minimal agent-driven development kit for Clau
       --main <branch>  --marketplace github:<owner/repo>|<local path>  --yes (defaults, no prompts)
       --supabase-mcp <project-ref>   read-only Supabase MCP server in .mcp.json
       --qa-checklist true|false  --test-data true|false (Supabase only)  --test-prefix TEST_  --test-data-dir supabase/test-data
+      --prod-hosts <url,url>   production hosts Claude never opens in a browser  --dev-url http://localhost:3000
   agent-kit upgrade [dir] [--yes]   new questions only + re-apply the agent layer + what's new
   agent-kit propose "<title>" [--kind skill|hook|…] [--body …]   send an improvement idea to the kit
   agent-kit uninstall [dir] [--dry-run]   remove what agent-kit added (backed up; your content stays)

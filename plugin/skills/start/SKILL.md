@@ -8,7 +8,7 @@ description: Guided kickoff for a new project or a big new piece of work — ask
 Adapt every message to the technical level in the session context. For a non-technical user: everyday words, one question at a time, examples instead of jargon, and you make every technical decision yourself (say it in one plain sentence).
 
 ## 1. Understand (ask, don't assume)
-Ask only what you can't infer, one short message at a time:
+Ask only what you can't infer. Offer click options (AskUserQuestion) with a suggested answer first, at most 4 questions per round (one per round for a non-technical user); free text stays possible through "Other":
 1. **What** is it, in one sentence? What should a visitor or user be able to do?
 2. **For whom**? Who uses it, on what device?
 3. **Pages or features** — list them together; suggest a sensible first set and let the user trim it.

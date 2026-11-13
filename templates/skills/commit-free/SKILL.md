@@ -1,0 +1,30 @@
+---
+name: commit-free
+description: Use BEFORE any git commit and whenever the user asks for a commit message — "commit", "give me a commit message", "commit as WIP", "one commit for all", "save this work", or a spec/feature is done. Runs preflight, writes the message in the project's learned style (no fixed convention), then commits within the git flow or hands over the exact command.
+---
+
+# Commit — the project's own style
+
+Scripts folder: in the session context (`commit.mjs`, `preflight.mjs`). This project has no commit convention or commitlint; the style comes from its history.
+
+## 1. Preflight
+Run `node <scripts>/preflight.mjs`. Any **violation** (e.g. a `.env` file staged) → stop, report it, and give no commit command until it is resolved. Fix it only if the user agrees. Mention warnings in one line.
+
+## 2. Style — learn it once
+Read `.knowledge/stack/commit-style.md`. If it is missing and the repository has commits, run `git log -20 --format='%s%n%b%n---'` and write that entry (`knowledge` skill, type `rule`): header shape (prefixes, tense, capitals, length), language, body length (none, one line, bullets), and how domain terms are written. From then on follow the entry; never re-read the log for style. If the user corrects a message ("shorter", "English"), update the entry. No commits yet → no entry; use the defaults below.
+
+**Defaults** (no entry): an imperative summary line ≤ 72 characters, a blank line, then a short body only when the why isn't obvious.
+
+## 3. What goes in
+- `git status --short` and `node <scripts>/commit.mjs draft [--staged]` (files grouped by area).
+- One logical change per commit; propose separate commits for unrelated areas. "One commit for all" → one commit, the body lists the areas.
+- **WIP** ("commit as WIP so I can switch branches"): start the summary with `WIP:` and say what is unfinished.
+- Never commit secrets, `.env*`, `.agent-kit/` or `.knowledge/local/`.
+
+## 4. Commit — by git flow (session context)
+- **read-only**: don't run git. Reply with the message and the exact command, e.g. `! git add <files> && git commit -m "<summary>" -m "<body>"`.
+- **pr**: on a feature branch (the guard blocks commits on main): `git add <files>` then `git commit -m "<summary>" [-m "<body>"]`.
+- **trunk**: same, on the main branch.
+- Never `--no-verify`, never `--amend` a pushed commit. Add the trailers your session instructions require.
+
+Report: the commit hash and summary, or the message and command the user must run.

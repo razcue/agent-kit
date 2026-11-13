@@ -12,3 +12,4 @@
 | [change 005-directory-listing](changes/005-directory-listing) — Ready the plugin for Anthropic's directory | done | 4/4 | — |
 | [change 006-channels](changes/006-channels) — Every channel points to the others | done | 4/4 | — |
 | [change 007-directory-validation](changes/007-directory-validation) — Clear the directory validator's warnings | done | 3/3 | — |
+| [change 008-workflow-fit](changes/008-workflow-fit) — Fit the workflow to how the user works | done | 14/14 | — |

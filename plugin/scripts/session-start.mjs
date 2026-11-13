@@ -144,9 +144,9 @@ function main() {
     LANGUAGE[project.language] ?? LANGUAGE.en,
     `Git flow: ${GIT[project.gitFlow] ?? project.gitFlow} (enforced by a hook).`,
     METHOD[project.methodology] ?? METHOD.sdd,
-    ...(project.commitConvention === "conventional"
-      ? ["Commits: Conventional Commits in English (`type(scope): subject`, ≤ 72 chars), checked by commitlint — use the `commit` skill; never `--no-verify`."]
-      : []),
+    project.commitConvention === "conventional"
+      ? "Commits: Conventional Commits (`type(scope): subject`, ≤ 72 chars), checked by commitlint — use the `commit-conventional` skill; never `--no-verify`."
+      : "Commits: the project's own style — use the `commit-free` skill; never `--no-verify`.",
     ...(STACK[project.stack] ? [`Stack: ${STACK[project.stack]}.`] : []),
     ...[driftNotice(project.kitVersion, pluginVersion())].filter(Boolean),
     "",

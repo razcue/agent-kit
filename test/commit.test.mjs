@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import { lint, scopeOf, suggestType } from "../plugin/scripts/commit.mjs"
 import { commitMessage, gitCalls, verdict } from "../plugin/scripts/git-guard.mjs"
-import { QUESTIONS, agentsBlock, withCommitTooling } from "../cli/lib/init.mjs"
+import { COMMITLINT_CONFIG, QUESTIONS, agentsBlock, withCommitTooling } from "../cli/lib/init.mjs"
 
 // ZOMBIES for the built-in Conventional Commits rules.
 describe("commit lint", () => {
@@ -29,11 +29,11 @@ describe("commit lint", () => {
   })
 })
 
-// Verdicts recorded from @commitlint/cli 21.2.3 + config-conventional (header-max-length 72).
+// Verdicts recorded from @commitlint/cli 21.2.3 + config-conventional with the kit's rules (header-max-length 72, type-enum + wip).
 const COMMITLINT_VERDICTS = [
   ["fix: a", true], ["Fix: a", false], ["fix: A thing", false], ["fix: API keys rotate", false],
   ["fix(app)!: drop x", true], ["feat:missing space", false], ["fix: x.", false], ["docs: update README", true],
-  ["chore(deps): bump vite to 7", true], ["fix: x\nbody", true], ["fix: x\n\nbody", true], ["wip: stuff", false],
+  ["chore(deps): bump vite to 7", true], ["fix: x\nbody", true], ["fix: x\n\nbody", true], ["wip: stuff", true],
   ["revert: feat: x", true], [`fix: ${"a".repeat(70)}`, false], ["FIX: x", false], ["feat(ui): ADD BUTTON NOW", false],
 ]
 
@@ -98,7 +98,35 @@ describe("init: commit tooling", () => {
   it("question and AGENTS line", () => {
     assert.deepEqual(QUESTIONS.commitConvention.map((o) => o.value), ["conventional", "none"])
     const cfg = { technicalLevel: "technical", language: "en", methodology: "sdd", gitFlow: "pr", commitConvention: "conventional" }
-    assert.match(agentsBlock(cfg), /Conventional Commits.*`commit` skill/)
+    assert.match(agentsBlock(cfg), /Conventional Commits.*`commit-conventional` skill/)
     assert.doesNotMatch(agentsBlock({ ...cfg, commitConvention: "none" }), /Conventional/)
+    assert.match(agentsBlock({ ...cfg, commitConvention: "none" }), /`commit-free` skill/)
   })
+})
+
+describe("commits: manual check and wip", () => {
+  it("commits.R5.S1 commitlint script added, an existing one kept", () => {
+    assert.equal(withCommitTooling({ name: "x" }).scripts.commitlint, "commitlint")
+    assert.equal(withCommitTooling({ name: "x", scripts: { commitlint: "commitlint --strict" } }).scripts.commitlint, "commitlint --strict")
+  })
+  it("commits.R5.S2 wip accepted, unknown type refused", () => {
+    assert.deepEqual(lint("wip(app): half of the import"), [])
+    assert.match(lint("foo(app): x").join(), /must be one of/)
+    assert.match(COMMITLINT_CONFIG, /"type-enum"[\s\S]*"wip"/)
+  })
+})
+
+describe("commits: guard checks messages before git runs", () => {
+  const guard = (cmd, convention = "conventional") =>
+    verdict(gitCalls(cmd, "/tmp")[0], "pr", ["main"], () => "feat/x", { commitConvention: convention, rawCommand: cmd })
+  it("commits.R4.S1 a bad -m message is blocked with its problems", () => {
+    const reason = guard('git commit -m "Added stuff."') ?? ""
+    assert.match(reason, /not a valid Conventional Commit/)
+    assert.match(reason, /type\(scope\): subject/)
+  })
+  it("commits.R4.S2 a message the guard can't see passes (husky checks it)", () => {
+    assert.equal(guard("git commit -F msg.txt"), null)
+    assert.equal(guard('git commit -m "$(cat <<EOF\nBad.\nEOF\n)"'), null)
+  })
+  it("commits.R4.S3 free-form projects are not checked", () => assert.equal(guard('git commit -m "anything"', "none"), null))
 })

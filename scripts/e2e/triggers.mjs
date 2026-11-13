@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 const KIT = fileURLToPath(new URL("../../", import.meta.url))
 
 /** One prompt per skill: what a user would really type. Optional third value: the project
- * kind to run in ("monorepo" by default; stack skills only exist in their template's projects). */
+ * kind to run in ("monorepo" by default; stack and commit skills only exist in the projects that install them). */
 export const CASES = [
   ["start", "I want to build a small website for my bakery. Help me get started."],
   ["adopt", "Our AGENTS.md is huge and every session burns tokens loading it. Slim it down for agent-kit."],
@@ -24,7 +24,9 @@ export const CASES = [
   ["knowledge", "Remember this from now on: all prices are displayed with 3 decimals."],
   ["decide", "We decided to use Supabase instead of Firebase. Record that decision with the reasons."],
   ["retro", "Let's do a retro of this month and improve our agent setup."],
-  ["commit", "Commit my changes with a proper message."],
+  ["commit-conventional", "Give me a commit message for the unstaged changes, check previous commits on structure and language."],
+  ["commit-free", "Give me a commit message as WIP so I can move to another branch.", "free"],
+  ["qa", "Run the QA checklist against localhost in Chrome and record the results."],
   ["preflight", "What do I need to do before merging this branch to production?"],
   ["stack-nuxt-supabase", "Add a server route in apps/app that lists invoices from Supabase."],
   ["stack-nuxt-content-site", "Add a contact page to the site with our phone number and a short text.", "site"],
@@ -74,9 +76,10 @@ function main(argv) {
   const only = argv.includes("--only") ? argv[argv.indexOf("--only") + 1].split(",") : null
   const dir = mkdtempSync(join(tmpdir(), "agent-kit-triggers-"))
   // Scaffolded projects (files only, no install), so prompts about pages and routes are real.
-  const projects = { monorepo: join(dir, "monorepo"), site: join(dir, "site") }
+  const projects = { monorepo: join(dir, "monorepo"), site: join(dir, "site"), free: join(dir, "free") }
   spawnSync("node", [join(KIT, "cli/index.mjs"), "init", projects.monorepo, "--yes", "--name", "triggers", "--apps", "web,app", "--git", "read-only"], { encoding: "utf8" })
   spawnSync("node", [join(KIT, "cli/index.mjs"), "init", projects.site, "--yes", "--kind", "site", "--name", "triggers-site", "--git", "read-only"], { encoding: "utf8" })
+  spawnSync("node", [join(KIT, "cli/index.mjs"), "init", projects.free, "--yes", "--kind", "blank", "--name", "triggers-free", "--git", "read-only", "--commits", "none"], { encoding: "utf8" })
   let hits = 0
   const cases = [...CASES.filter(([s]) => !only || only.includes(s)), ...(only && !only.includes("none") ? [] : NEGATIVE.map((p) => [null, p, "monorepo"]))]
   const ours = new Set(CASES.map(([s]) => s))

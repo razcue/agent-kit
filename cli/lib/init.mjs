@@ -2,7 +2,7 @@
 // .claude/settings.json, .knowledge/, work/ and (new projects) the monorepo scaffold.
 // Re-runnable: an existing agent-kit.json only updates the agent layer.
 import { execFileSync } from "node:child_process"
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { basename, dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { PROJECT_FILE, PROJECT_SCOPES, STATE_DIR, readJson } from "../../plugin/scripts/config.mjs"
@@ -10,7 +10,8 @@ import { writeIndexes } from "../../plugin/scripts/knowledge.mjs"
 import { writeIndex as writeScriptsIndex } from "../../plugin/scripts/scripts.mjs"
 import { createPrompter } from "./prompt.mjs"
 import { SUPABASE_REF, withSupabaseMcp } from "./lifecycle.mjs"
-import { syncQa } from "../../plugin/scripts/qa.mjs"
+import { DEFAULT_QA, syncQa } from "../../plugin/scripts/qa.mjs"
+import { hostOf } from "../../plugin/scripts/browser-guard.mjs"
 import { CHANNELS } from "./channels.mjs"
 
 const TEMPLATES = fileURLToPath(new URL("../../templates/", import.meta.url))
@@ -18,6 +19,8 @@ export const KIT_VERSION = readJson(fileURLToPath(new URL("../../package.json", 
 const SCAFFOLDS = new Set(["monorepo", "site"])
 /** Stack → its conventions skill, installed as a project skill (.claude/skills/) only where it applies. */
 export const STACK_SKILLS = { "nuxt-supabase": "stack-nuxt-supabase", "nuxt-content-site": "stack-nuxt-content-site" }
+/** Commit convention → its commit skill, installed as a project skill; only the matching one is kept. */
+export const COMMIT_SKILLS = { conventional: "commit-conventional", none: "commit-free" }
 const SCAFFOLD_STACK = { monorepo: "nuxt-supabase", site: "nuxt-content-site" }
 
 // Visible strings of the site template, for Spanish projects.
@@ -77,6 +80,8 @@ export default {
   extends: ["@commitlint/config-conventional"],
   rules: {
     "header-max-length": [2, "always", 72],
+    // config-conventional's types plus wip (work in progress, e.g. before switching branches).
+    "type-enum": [2, "always", ["build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test", "wip"]],
   },
 }
 `
@@ -90,6 +95,8 @@ export function withCommitTooling(pkg) {
     if (!next.dependencies?.[name] && !next.devDependencies[name]) next.devDependencies[name] = range
   next.devDependencies = Object.fromEntries(Object.entries(next.devDependencies).sort(([a], [b]) => a.localeCompare(b)))
   next.scripts = { ...next.scripts }
+  // Check a message by hand: echo "feat(app): x" | npm run -s commitlint
+  if (!next.scripts.commitlint) next.scripts.commitlint = "commitlint"
   const prepare = next.scripts.prepare
   if (!prepare) next.scripts.prepare = "husky"
   else if (!/\bhusky\b/.test(prepare)) next.scripts.prepare = `${prepare} && husky`
@@ -113,6 +120,9 @@ export const GIT_RULES = {
     ask: ["Bash(git push:*)"],
   },
 }
+
+/** "https://a.com/x, b.com" → ["a.com", "b.com"] (unique, invalid entries dropped). Pure. */
+export const hostList = (text) => [...new Set(String(text ?? "").split(/[\s,]+/).map(hostOf).filter(Boolean))]
 
 const slugBranch = (s) => String(s ?? "").trim().replace(/[^\w./-]+/g, "-")
 const valid = (key, value) => QUESTIONS[key].some((o) => o.value === value)
@@ -193,9 +203,9 @@ export function agentsBlock(cfg) {
     "- Specs: living specs `work/specs/<capability>/spec.md` are the source of truth (EARS + Given/When/Then + ZOMBIES); spec-lane changes merge into them.",
     "- Knowledge: `.knowledge/<scope>/` (business, env, decisions, ux, stack; `local/` is private) plus global stack/meta/ux from agent-kit. Only summaries load at session start; open entries on demand. Record facts with `knowledge`, decisions with `decide`. Don't restate knowledge in this file.",
     "- Scripts: search before writing, document every kept one (`scripts` skill). Kept: `scripts/<area>/` (index in `scripts/README.md`); throwaway: `.agent-kit/scratch/` (gitignored).",
-    ...(cfg.commitConvention === "conventional"
-      ? ["- Commits: Conventional Commits (`type(scope): subject`, English, ≤ 72 chars), checked by commitlint — write them with the `commit` skill."]
-      : []),
+    cfg.commitConvention === "conventional"
+      ? "- Commits: Conventional Commits (`type(scope): subject`, ≤ 72 chars), checked by commitlint, in the style learned in `.knowledge/stack/commit-style.md` — write them with the `commit-conventional` skill."
+      : "- Commits: the project's own style, learned in `.knowledge/stack/commit-style.md` — write them with the `commit-free` skill.",
     "- Resume: each session starts with the last checkpoint and the active work (`work/`); scenarios are traced to tests (the scenario id starts the test name).",
     "- Before a merge: `preflight` skill. Now and then: `retro` skill to turn repeated corrections into rules.",
     BLOCK_END,
@@ -299,6 +309,15 @@ class Writer {
     if (!exists) this.created.add(rel)
     this.log.push(`${exists ? "update" : "create"}  ${rel}`)
   }
+  /** Delete a file or folder the kit installed, backing it up first. */
+  remove(rel) {
+    const path = join(this.root, rel)
+    if (!existsSync(path)) return
+    cpSync(path, join(this.backupDir, rel), { recursive: true })
+    this.backedUp++
+    rmSync(path, { recursive: true, force: true })
+    this.log.push(`remove  ${rel}`)
+  }
   copyTree(srcDir, destRel, { skip = () => false, vars = {}, overwrite = false } = {}) {
     for (const entry of readdirSync(srcDir, { withFileTypes: true })) {
       const src = join(srcDir, entry.name)
@@ -343,6 +362,11 @@ function parseFlags(flags) {
     out.testPrefix = flags["test-prefix"]
   }
   if (flags["test-data-dir"] !== undefined) out.testDataDir = String(flags["test-data-dir"]).replace(/\/+$/, "")
+  if (flags["prod-hosts"] !== undefined) out.forbiddenHosts = hostList(flags["prod-hosts"])
+  if (flags["dev-url"] !== undefined) {
+    if (!hostOf(flags["dev-url"])) throw new Error("--dev-url: a URL, e.g. http://localhost:3000")
+    out.devUrl = String(flags["dev-url"]).trim()
+  }
   if (flags["supabase-mcp"]) {
     if (!SUPABASE_REF.test(flags["supabase-mcp"])) throw new Error("--supabase-mcp: the 20-character project ref")
     out.supabaseMcp = flags["supabase-mcp"]
@@ -429,11 +453,19 @@ export async function init(target, flags) {
     const testData =
       supabaseDb &&
       (given.testData ?? (p ? await p.confirm("Supabase test data scripts (seed / purge in supabase/test-data/)?", prevQa?.testData ?? true) : prevQa?.testData ?? true))
+    // Production hosts the browser guard blocks (asked once; upgrade keeps them) and the dev URL QA runs use.
+    const forbiddenHosts =
+      given.forbiddenHosts ??
+      prevQa?.forbiddenHosts ??
+      (p ? hostList((await p.text("Production URLs Claude must never open in a browser (comma-separated, Enter for none)", "")) ?? "") : [])
+    const devUrl = given.devUrl ?? prevQa?.devUrl ?? (p ? ((await p.text("Dev URL for QA runs in the browser", DEFAULT_QA.devUrl)) ?? "").trim() || DEFAULT_QA.devUrl : DEFAULT_QA.devUrl)
     cfg.qa = {
       checklist,
       testData,
       testPrefix: given.testPrefix ?? prevQa?.testPrefix ?? "TEST_",
       testDataDir: given.testDataDir ?? prevQa?.testDataDir ?? "supabase/test-data",
+      forbiddenHosts,
+      devUrl,
     }
     cfg.kitVersion = KIT_VERSION
     const offerMcp = cfg.kind === "monorepo" ? cfg.apps.includes("app") : cfg.kind === "existing"
@@ -493,6 +525,10 @@ export async function init(target, flags) {
     // The stack's conventions skill, managed by the kit: refreshed on every init/upgrade.
     const stackSkill = STACK_SKILLS[cfg.stack]
     if (stackSkill) w.copyTree(join(TEMPLATES, "skills", stackSkill), `.claude/skills/${stackSkill}`, { overwrite: true })
+    // The commit skill of the chosen convention; the other one goes (backed up).
+    for (const [convention, skill] of Object.entries(COMMIT_SKILLS))
+      if (convention === cfg.commitConvention) w.copyTree(join(TEMPLATES, "skills", skill), `.claude/skills/${skill}`, { overwrite: true })
+      else w.remove(`.claude/skills/${skill}`)
 
     // A blank project gets a minimal package.json so tests and commit checks have a home.
     if (cfg.kind === "blank" && !existsSync(join(dir, "package.json")))

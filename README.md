@@ -200,9 +200,12 @@ MCP server (`.mcp.json`) to check the live schema.
 
 With "Commit messages: Conventional Commits" (the default), `init` adds commitlint +
 husky to `package.json`, a `commitlint.config.mjs` (header ≤ 72) and a
-`.husky/commit-msg` hook; `npm install` activates it. Agents use the `commit` skill
-(preflight → message → `agent-kit commit check` → commit within the git flow), the git
-guard validates `git commit -m` messages before they run and blocks `--no-verify`.
+`.husky/commit-msg` hook (`wip` accepted) and a `commitlint` npm script; `npm install` activates
+it. `init` installs one commit skill into the project — `commit-conventional` or `commit-free`
+— which learns the project's commit style once (`.knowledge/stack/commit-style.md`), then
+writes the message (preflight → message → `agent-kit commit check` → commit within the git
+flow, or the command in a read-only project); the git guard validates `git commit -m`
+messages before they run and blocks `--no-verify`.
 
 ## Adopting an existing project
 
