@@ -1,5 +1,5 @@
 ---
-status: accepted # 0.16.2 (F1–F11) done in change 011; N1–N8 open
+status: accepted # 0.16.2 (F1–F11) done in change 011; 0.17.0 (N1, N2) in 012 and 013; N3–N8 open
 kind: workflow
 date: 2026-12-24
 from: five weeks of daily use in a production ERP (kit 0.16.1), one game project, and web research
@@ -44,7 +44,7 @@ from: five weeks of daily use in a production ERP (kit 0.16.1), one game project
 
 ## B. New features, by payoff
 
-### N1 — `agent-kit db lab`: one kept PGlite harness
+### N1 — `agent-kit db lab`: one kept PGlite harness (done, 0.17.0)
 - Problem: the harness is rebuilt per change. 0.16.0 chose real PostgreSQL on the dev database, but auto mode and
   the user's own workflow keep agents off that database, so it went unused.
 - Change: `db lab build` (apply all migrations once, save a snapshot keyed by their hash), `db lab test <file>`
@@ -53,7 +53,7 @@ from: five weeks of daily use in a production ERP (kit 0.16.1), one game project
 - Limits to state: PGlite is not Supabase. Roles, `pg_cron`, concurrency and timing still need the dev database.
 - Gain: tests that survive the session; most of the 12 GB gone.
 
-### N2 — `agent-kit ship`: what is where
+### N2 — `agent-kit ship`: what is where (done, 0.17.0, as `agent-kit release`)
 - Problem: "which migrations do I run in prod", "is it deployed", "message for these 3 commits" are answered by hand each
   time. Two migrations were run in production too early and had to be rolled back.
 - Change: a ledger `work/releases.json` (per item: migrations, prod fixes, env vars, code; state per environment).

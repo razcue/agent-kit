@@ -19,6 +19,7 @@ Read `.knowledge/stack/commit-style.md`. If it is missing and the repository has
 - `git status --short` and `node <scripts>/commit.mjs draft [--staged]` (files grouped by area).
 - One logical change per commit; propose separate commits for unrelated areas. "One commit for all" → one commit, the body lists the areas.
 - **WIP** ("commit as WIP so I can switch branches"): start the summary with `WIP:` and say what is unfinished.
+- **Message for a PR or for several commits** ("message to merge the last 4 commits"): start from `node <scripts>/release.mjs message [range | N]`: its commits, migrations, new variables and production fixes.
 - Never commit secrets, `.env*`, `.agent-kit/` or `.knowledge/local/`.
 
 ## 4. Commit — by git flow (session context)

@@ -4,7 +4,7 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { PROJECT_FILE, STATE_DIR, findProjectDir, readJson } from "../../plugin/scripts/config.mjs"
-import { COMMIT_SKILLS, STACK_SKILLS } from "./init.mjs"
+import { COMMIT_SKILLS, STACK_SKILLS, SUPABASE_SKILLS } from "./init.mjs"
 import { removeBlock, stripSettings } from "./lifecycle.mjs"
 
 export function uninstall(target, { dryRun = false } = {}) {
@@ -27,7 +27,7 @@ export function uninstall(target, { dryRun = false } = {}) {
     const next = stripSettings(readJson(settingsPath))
     plan.push([".claude/settings.json", next ? "remove the plugin and git-flow rules" : "delete (only agent-kit entries)", () => (next ? writeFileSync(settingsPath, `${JSON.stringify(next, null, 2)}\n`) : rmSync(settingsPath))])
   }
-  for (const skill of [...Object.values(STACK_SKILLS), ...Object.values(COMMIT_SKILLS), "prod-fix"]) {
+  for (const skill of [...Object.values(STACK_SKILLS), ...Object.values(COMMIT_SKILLS), ...SUPABASE_SKILLS]) {
     const rel = `.claude/skills/${skill}`
     if (existsSync(join(dir, rel))) plan.push([rel, "delete (project skill installed by agent-kit)", () => rmSync(join(dir, rel), { recursive: true })])
   }

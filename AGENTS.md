@@ -13,7 +13,7 @@ reviewer agent, zero-dependency scripts, global knowledge) and scaffolds (`templ
 | `plugin/scripts/` | hooks and tools (`*.mjs`, Node built-ins only); shared by plugin and CLI |
 | `plugin/knowledge/` | global knowledge (stack, meta, ux) shipped with the plugin |
 | `templates/` | `base`, `monorepo`, `site`, `ci` scaffolds (`__NAME__`, `__LANG__`, `__MAIN__`); `skills/` = one stack skill per template, installed as a project skill |
-| `scripts/` | kit maintenance: `release/` (bump, site), `e2e/` (live, triggers, auth), `evolve/` (scout, ROUTINE.md, baseline) |
+| `scripts/` | kit maintenance: `release/` (bump, site), `e2e/` (live, lab, triggers, auth), `evolve/` (scout, ROUTINE.md, baseline) |
 | `work/proposals/` | inbox: proposals from projects (`agent-kit propose`) and scout reports |
 | `test/` | `node:test` suites, incl. plugin lint and site links |
 | `site/` | documentation website: Docus 5, `content/en/` + `content/es/`; GitHub Pages (static) via `.github/workflows/pages.yml`, Vercel (MCP server) via `site/vercel.json` |
@@ -22,8 +22,9 @@ reviewer agent, zero-dependency scripts, global knowledge) and scaffolds (`templ
 
 - `npm test` — unit + lint tests (must stay green; CI runs Node 20 and 22)
 - `node scripts/e2e/live.mjs` — live smoke test in real Claude Code (haiku, ~$0.01)
+- `node scripts/e2e/lab.mjs` — the database lab and the `db applied` query on a real PGlite (npm install in a temp folder, ~12 s)
 - `node scripts/e2e/triggers.mjs [--model sonnet]` — does each skill trigger on its prompt
-- Release: add `## x.y.z` to CHANGELOG.md → `node scripts/release/bump.mjs x.y.z` → tests + live run
+- Release: add `## x.y.z` to CHANGELOG.md → `node scripts/release/bump.mjs x.y.z` → tests + live run + lab run
 
 ## Rules
 

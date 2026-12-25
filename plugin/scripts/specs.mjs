@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url"
 import { repoFiles, repoRoot } from "./changes.mjs"
 import { findProjectDir } from "./config.mjs"
 import { parseFrontmatter } from "./knowledge.mjs"
-import { isTest } from "./tdd.mjs"
+import { isLabTest, isTest } from "./tdd.mjs"
 
 export const ZOMBIES = ["zero", "one", "many", "boundary", "interface", "exception", "simple"]
 export const CAP = /^[a-z][a-z0-9-]*$/
@@ -280,7 +280,7 @@ export function traceScenarios(scenarios, tests, checks = new Map()) {
 
 export function testFiles(root) {
   return repoFiles(root)
-    .filter(isTest)
+    .filter((f) => isTest(f) || isLabTest(f))
     .filter((f) => existsSync(join(root, f)) && statSync(join(root, f)).size < 1024 * 1024)
     .map((f) => ({ path: f, text: readFileSync(join(root, f), "utf8") }))
 }

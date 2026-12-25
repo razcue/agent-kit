@@ -17,3 +17,5 @@
 | [change 009-parked-work](changes/009-parked-work) — Parked work that survives topic and branch switches | done | 8/8 | — |
 | [change 010-database-checks](changes/010-database-checks) — Database checks on real PostgreSQL and the prod-fix skill | done | 6/6 | — |
 | [change 011-daily-use-fixes](changes/011-daily-use-fixes) — Fixes from five weeks of daily use (0.16.2) | done | 8/8 | — |
+| [change 012-db-lab](changes/012-db-lab) — Database lab: one kept PGlite | done | 5/5 | — |
+| [change 013-release-plan](changes/013-release-plan) — Release plan: what is where | done | 5/5 | — |

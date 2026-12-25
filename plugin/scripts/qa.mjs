@@ -131,7 +131,7 @@ export function parseRun(text) {
 export function evidenceKind(text) {
   if (/^\W*(unchanged|same as|no change)/i.test(text)) return "unchanged"
   if (/\bbrowser\b|\bchrome\b|\bQA dev\b/i.test(text)) return "browser"
-  if (/\b(pglite|psql|sql|database)\b/i.test(text)) return "database"
+  if (/\b(pglite|psql|sql|database|lab)\b/i.test(text)) return "database"
   if (/\.(test|spec)\.|\btests?\b|\bvitest\b/i.test(text)) return "test"
   return "other"
 }

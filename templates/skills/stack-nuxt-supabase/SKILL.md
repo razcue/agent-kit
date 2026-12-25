@@ -14,7 +14,7 @@ Open only the reference you need:
 | Pages, components, shadcn-vue, forms, tables | `references/ui.md` |
 | Workspaces, shared packages, layers, commands | `references/monorepo.md` |
 | Test data: seed / purge scripts, fixtures per scenario, the `_env` guard | `references/test-data.md` |
-| Database checks: migrations twice, seed → purge order, missing migrations in prod, kept check scripts | `references/db-checks.md` |
+| Database checks: the lab (PGlite), migrations twice, seed → purge order, missing migrations in prod, kept check scripts | `references/db-checks.md` |
 
 ## Non-negotiables
 - **The browser never reaches the database.** All data goes through `apps/app/server/api/*` with the service-role client; the browser uses Supabase for auth only. Never grant anything to `anon` / `authenticated`.

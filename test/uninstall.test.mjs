@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdtempSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
@@ -23,4 +23,19 @@ test("commits.R1.S4 uninstall removes the project's commit skill, whichever conv
     cli("uninstall", dir)
     assert.ok(!existsSync(join(dir, ".claude/skills", skill)), `${skill} removed`)
   }
+})
+
+test("Supabase projects get prod-fix and release-plan, upgrade keeps db.lab, uninstall removes the skills", () => {
+  const dir = join(mkdtempSync(join(tmpdir(), "ak-uninstall-")), "p")
+  const skills = ["prod-fix", "release-plan"].map((s) => join(dir, ".claude/skills", s, "SKILL.md"))
+  cli("init", dir, "--yes", "--name", "shop", "--apps", "app", "--git", "pr")
+  for (const s of skills) assert.ok(existsSync(s), s)
+  const config = join(dir, "agent-kit.json")
+  const cfg = JSON.parse(readFileSync(config, "utf8"))
+  cfg.db.lab = { skip: { "01.sql": "needs a real user" } }
+  writeFileSync(config, JSON.stringify(cfg))
+  cli("upgrade", dir, "--yes")
+  assert.deepEqual(JSON.parse(readFileSync(config, "utf8")).db.lab, cfg.db.lab)
+  cli("uninstall", dir)
+  for (const s of skills) assert.ok(!existsSync(s), s)
 })

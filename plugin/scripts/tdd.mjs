@@ -13,7 +13,10 @@ import { runCompact } from "./run.mjs"
 
 const LOGIC = /\.(ts|mts|mjs|js|cjs)$/
 const NOT_LOGIC =
-  /(\.(test|spec)\.\w+$|\.d\.ts$|(^|\/)[^/]+\.config\.\w+$|(^|\/)(node_modules|\.nuxt|\.output|dist|migrations)\/|(^|\/)\.[^/]+\/)/
+  /(\.(test|spec)\.\w+$|\.lab\.mjs$|\.d\.ts$|(^|\/)[^/]+\.config\.\w+$|(^|\/)(node_modules|\.nuxt|\.output|dist|migrations)\/|(^|\/)\.[^/]+\/)/
+
+/** Database lab tests (`db-lab.mjs test`): evidence for scenarios, but not for the test runner. */
+export const isLabTest = (file) => /(^|\/)tests\/db\/[^/]+\.lab\.mjs$/.test(file)
 
 export const isTest = (file) => /\.(test|spec)\.\w+$/.test(file)
 

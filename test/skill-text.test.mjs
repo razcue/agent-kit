@@ -105,12 +105,14 @@ test("database.R8.S2 prod-fix orders the four steps, stops for the user's result
   assert.match(text, /`env` knowledge entry/)
 })
 
-test("database.R9.S1 database.R9.S2 the stack skill sends database checks to db-check or kept scripts, never a temporary harness", () => {
+test("database.R9.S1 database.R9.S2 the stack skill sends database checks to the lab, then a real target, never a harness for one session", () => {
   const ref = read("templates/skills/stack-nuxt-supabase/references/db-checks.md")
-  for (const cmd of ["agent-kit db migration", "agent-kit db run", "agent-kit db applied"]) assert.match(ref, new RegExp(cmd), cmd)
+  for (const cmd of ["agent-kit db lab test", "agent-kit db lab migration", "agent-kit db migration", "agent-kit db run", "agent-kit db applied"]) assert.match(ref, new RegExp(cmd), cmd)
   assert.match(ref, /scripts\/db\//)
   assert.match(ref, /@tags[^\n]*(local|dev)/)
-  assert.match(ref, /PGlite/)
+  assert.match(ref, /tests\/db\//)
+  assert.match(ref, /roles, `pg_cron` runs, concurrency and timing/)
+  assert.match(ref, /Don't build another/)
   assert.match(ref, /ask the user/i)
   assert.match(read("templates/skills/stack-nuxt-supabase/SKILL.md"), /references\/db-checks\.md/)
 })

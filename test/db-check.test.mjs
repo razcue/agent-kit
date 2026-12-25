@@ -115,8 +115,9 @@ test("database.R5.S1 database.R5.S2 a sequence runs in order and stops at the fi
   assert.equal(bad.calls.filter((a) => a.includes("-f")).length, 2, "stopped after purge")
 })
 
-test("database.R6.S1 database.R6.S2 the applied-migrations query is read-only and escapes quotes", () => {
+test("database.R6.S1 database.R6.S2 database.R6.S3 the applied-migrations query is read-only, escapes quotes and returns one row", () => {
   const sql = appliedSql(["0001_a.sql", "0002_b.sql", "0003_o'brien.sql"], "supabase/migrations")
+  assert.match(sql, /jsonb_build_object[\s\S]*'list', '[0-9a-f]{12}'[\s\S]*'missing'/)
   assert.match(sql, /\('0001_a\.sql'\)[\s\S]*\('0002_b\.sql'\)/)
   assert.match(sql, /'0003_o''brien\.sql'/)
   assert.doesNotMatch(sql.replace(/--.*$/gm, ""), /\b(INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|TRUNCATE|GRANT)\b/i)

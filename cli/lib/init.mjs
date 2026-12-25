@@ -21,6 +21,8 @@ const SCAFFOLDS = new Set(["monorepo", "site"])
 /** Stack → its conventions skill, installed as a project skill (.claude/skills/) only where it applies. */
 export const STACK_SKILLS = { "nuxt-supabase": "stack-nuxt-supabase", "nuxt-content-site": "stack-nuxt-content-site" }
 /** Commit convention → its commit skill, installed as a project skill; only the matching one is kept. */
+/** Project skills for projects that use Supabase. */
+export const SUPABASE_SKILLS = ["prod-fix", "release-plan"]
 export const COMMIT_SKILLS = { conventional: "commit-conventional", none: "commit-free" }
 const SCAFFOLD_STACK = { monorepo: "nuxt-supabase", site: "nuxt-content-site" }
 
@@ -485,7 +487,7 @@ export async function init(target, flags) {
         given.migrationsDir ??
         prevDb?.migrationsDir ??
         (p && cfg.kind === "existing" ? ((await p.text("Migrations folder", DEFAULT_DB.migrationsDir)) ?? "").trim().replace(/\/+$/, "") || DEFAULT_DB.migrationsDir : DEFAULT_DB.migrationsDir)
-      cfg.db = { targets: targets?.length ? targets : DEFAULT_DB.targets, migrationsDir }
+      cfg.db = { ...prevDb, targets: targets?.length ? targets : DEFAULT_DB.targets, migrationsDir }
     }
     cfg.kitVersion = KIT_VERSION
     const offerMcp = cfg.kind === "monorepo" ? cfg.apps.includes("app") : cfg.kind === "existing"
@@ -546,8 +548,10 @@ export async function init(target, flags) {
     const stackSkill = STACK_SKILLS[cfg.stack]
     if (stackSkill) w.copyTree(join(TEMPLATES, "skills", stackSkill), `.claude/skills/${stackSkill}`, { overwrite: true })
     // Supabase projects get the production-fix skill; it goes (backed up) when Supabase does.
-    if (supabaseDb) w.copyTree(join(TEMPLATES, "skills", "prod-fix"), ".claude/skills/prod-fix", { overwrite: true })
-    else w.remove(".claude/skills/prod-fix")
+    for (const skill of SUPABASE_SKILLS) {
+      if (supabaseDb) w.copyTree(join(TEMPLATES, "skills", skill), `.claude/skills/${skill}`, { overwrite: true })
+      else w.remove(`.claude/skills/${skill}`)
+    }
     // The commit skill of the chosen convention; the other one goes (backed up).
     for (const [convention, skill] of Object.entries(COMMIT_SKILLS))
       if (convention === cfg.commitConvention) w.copyTree(join(TEMPLATES, "skills", skill), `.claude/skills/${skill}`, { overwrite: true })

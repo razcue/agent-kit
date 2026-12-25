@@ -23,6 +23,7 @@ import { collectWork, main as workMain, renderBoard } from "../plugin/scripts/wo
 import { main as specsMain } from "../plugin/scripts/specs.mjs"
 import { main as qaMain, syncQa } from "../plugin/scripts/qa.mjs"
 import { main as dbMain } from "../plugin/scripts/db-check.mjs"
+import { main as releaseMain } from "../plugin/scripts/release.mjs"
 import { KIT_VERSION, QUESTIONS, STACK_SKILLS, init } from "./lib/init.mjs"
 import { propose } from "./lib/propose.mjs"
 import { uninstall } from "./lib/uninstall.mjs"
@@ -157,6 +158,7 @@ async function run() {
   if (cmd === "specs") return specsMain(rest)
   if (cmd === "qa") return qaMain(rest)
   if (cmd === "db") return dbMain(rest)
+  if (cmd === "release") return releaseMain(rest)
   if (cmd === "commit") return commitMain(rest)
   if (cmd === "context") return contextMain(rest)
   if (cmd === "usage") return usageMain(rest)

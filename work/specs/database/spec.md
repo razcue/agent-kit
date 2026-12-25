@@ -95,7 +95,7 @@ When `db-check run <file…>` runs, the CLI shall run the files in order on the 
 - Then it stops at `purge.sql` and prints the `23503` error with the table names
 
 ### database.R6 — Applied migrations, read-only SQL
-When `db-check applied` runs, the CLI shall print one read-only query that lists each migration file in `db.migrationsDir` as `ok` or `missing` against `_migrations`, to run in the SQL Editor, without connecting anywhere.
+When `db-check applied` runs, the CLI shall print one read-only query that compares the migration files in `db.migrationsDir` with `_migrations` and returns the missing ones in a single row, to run in the SQL Editor, without connecting anywhere.
 
 #### database.R6.S1 — Query from the files @simple
 - Given migrations `0001_a.sql` and `0002_b.sql`
@@ -106,6 +106,11 @@ When `db-check applied` runs, the CLI shall print one read-only query that lists
 - Given a migration file named `0003_o'brien.sql`
 - When the query is printed
 - Then the name appears as `'0003_o''brien.sql'`
+
+#### database.R6.S3 — One row, whatever the size @many
+- Given 158 missing migrations and an SQL editor that shows at most 100 rows
+- When the query runs
+- Then all 158 names are in one row, with the total and an id of the list compared
 
 ### database.R7 — Prod-fix scaffold
 When `db-check prodfix new <slug>` runs, the CLI shall create `scripts/prod/<date>-<slug>/` with `1-detect.sql`, `2-simulate.sql`, `3-apply.sql`, `4-verify.sql` and `README.md`, each script with a header the script registry reads (`@name`, `@summary`, `@usage`) that also says what it reads and writes, and never overwrite an existing folder.
@@ -144,14 +149,14 @@ Where the project uses Supabase, `init` shall install the `prod-fix` project ski
 - Then `prod-fix` is removed with a backup, like the commit skills
 
 ### database.R9 — Checks kept, not rebuilt
-The stack skill shall direct every database check to `db-check` or to a kept script in `scripts/db/` documented by the `scripts` skill with the target kinds it may run on, and never to a temporary database harness.
+The stack skill shall direct every database check to the lab (`agent-kit db lab`), then to a real target for what the lab can't show, and never to a harness built for one session.
 
 #### database.R9.S1 — Reference in the stack skill @interface
 - Given `stack-nuxt-supabase`
 - When its references are read
-- Then `db-checks.md` exists, lists `agent-kit db migration|run|applied`, says kept checks go in `scripts/db/` with `@tags` naming target kinds, and the skill's table links it
+- Then `db-checks.md` exists, lists `agent-kit db lab` and `db migration|run|applied`, says kept lab tests go in `tests/db/` and other kept checks in `scripts/db/`, and the skill's table links it
 
-#### database.R9.S2 — No temporary harness @exception
+#### database.R9.S2 — No harness for one session @exception
 - Given `db-checks.md`
 - When its text is read
-- Then it says not to build a temporary database (PGlite, a scratch Postgres) for a check, and to ask the user for a target when none is set up
+- Then it says not to build another temporary database, and names what the lab can't show: roles, `pg_cron` runs, concurrency and timing

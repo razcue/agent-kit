@@ -23,4 +23,4 @@ Write the fix once, in `2-simulate.sql`: `BEGIN;` → the fix → a report of wh
 `4-verify.sql`: the detect query again (expect nothing left to fix), plus what must not have changed. Record the result.
 
 ## 5. Report and knowledge
-Fill `README.md`: problem, cause, the four results, the fix, follow-up. Save the cause and how it was fixed as an `env` knowledge entry (`knowledge` skill), linked to the folder. Scripts stay in `scripts/prod/` as the record: never delete or edit them after they ran, and add a new step file if a second round is needed.
+Fill `README.md`: problem, cause, the four results, the fix, follow-up. Save the cause and how it was fixed as an `env` knowledge entry (`knowledge` skill), linked to the folder. The result in the README's "Apply" row tells `release-plan` that the fix is in production. Scripts stay in `scripts/prod/` as the record: never delete or edit them after they ran, and add a new step file if a second round is needed.

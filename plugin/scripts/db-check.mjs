@@ -9,11 +9,12 @@
 //   node db-check.mjs applied                                  read-only SQL for the SQL Editor: missing migrations
 //   node db-check.mjs prodfix new <slug>                       scripts/prod/<date>-<slug>/ (detect, simulate, apply, verify, report)
 import { spawnSync } from "node:child_process"
+import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs"
 import { basename, join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { hostOf } from "./browser-guard.mjs"
-import { findProjectDir, readProject } from "./config.mjs"
+import { STATE_DIR, findProjectDir, readProject } from "./config.mjs"
 
 export const KINDS = ["local", "dev", "staging", "test"]
 export const DEFAULT_DB = { targets: [{ name: "local", kind: "local", urlEnv: "DATABASE_URL" }], migrationsDir: "supabase/migrations" }
@@ -134,18 +135,27 @@ export function runSequence(files, ctx) {
   return { ok: true, message: lines.join("\n") }
 }
 
-/** Read-only query: each migration file → ok / missing in `_migrations`. Pure. */
+/** Id of a list of migration files, so a pasted result is matched with the list it compared. */
+export const listId = (files) => createHash("sha256").update(files.join("\n")).digest("hex").slice(0, 12)
+export const listFile = (project, id) => join(project, STATE_DIR, "applied", `${id}.json`)
+
+/**
+ * Read-only query: the migration files missing in `_migrations`, in one row, so an
+ * SQL editor's row limit can't cut the list. `release.mjs record` reads the result. Pure.
+ */
 export function appliedSql(files, dir) {
   const rows = files.map((f) => `  ('${f.replaceAll("'", "''")}')`).join(",\n")
   return `-- Read-only: which migrations in ${dir}/ are recorded in public._migrations.
--- Run it in the SQL Editor of the environment to check, then paste the result back.
-SELECT f.filename,
-       CASE WHEN m.filename IS NULL THEN 'missing' ELSE 'ok' END AS status
+-- Run it in the SQL Editor of the environment to check, then paste the whole result back.
+SELECT jsonb_build_object(
+         'list', '${listId(files)}',
+         'total', count(f.filename),
+         'missing', coalesce(jsonb_agg(f.filename ORDER BY f.filename) FILTER (WHERE f.filename IS NOT NULL AND m.filename IS NULL), '[]')
+       ) AS applied
 FROM (VALUES
-${rows || "  (NULL)"}
+${rows || "  (NULL::text)"}
 ) AS f(filename)
-LEFT JOIN public._migrations m ON m.filename = f.filename
-ORDER BY status DESC, f.filename;
+LEFT JOIN public._migrations m ON m.filename = f.filename;
 `
 }
 
@@ -243,6 +253,7 @@ export function prodfixNew(project, slug, date = new Date().toISOString().slice(
 
 export function main(argv) {
   const [cmd, ...rest] = argv
+  if (cmd === "lab") return import("./db-lab.mjs").then((m) => m.main(rest))
   const project = findProjectDir() ?? process.cwd()
   const cfg = readProject(project)
   const db = dbConfig(cfg)
@@ -257,6 +268,11 @@ export function main(argv) {
     if (cmd === "applied") {
       const dir = join(project, db.migrationsDir)
       const sql = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".sql")).sort() : []
+      if (sql.length) {
+        // The list compared, so `release.mjs record` can match the result later.
+        mkdirSync(join(project, STATE_DIR, "applied"), { recursive: true })
+        writeFileSync(listFile(project, listId(sql)), JSON.stringify(sql))
+      }
       process.stdout.write(appliedSql(sql, db.migrationsDir))
       return 0
     }
@@ -276,8 +292,8 @@ export function main(argv) {
     console.error(e.message)
     return 1
   }
-  console.log("usage: db-check.mjs targets | migration <file> [--target n] | run <file…> [--target n] | applied | prodfix new <slug>")
+  console.log("usage: db-check.mjs targets | migration <file> [--target n] | run <file…> [--target n] | applied | prodfix new <slug> | lab …")
   return 2
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) process.exit(main(process.argv.slice(2)))
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) Promise.resolve(main(process.argv.slice(2))).then((code) => process.exit(code))

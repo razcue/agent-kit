@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { dirname, join, relative } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { HELP } from "../../cli/lib/help.mjs"
-import { QUESTIONS } from "../../cli/lib/init.mjs"
+import { QUESTIONS, SUPABASE_SKILLS } from "../../cli/lib/init.mjs"
 import { parseFrontmatter } from "../../plugin/scripts/knowledge.mjs"
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url))
@@ -61,7 +61,8 @@ export const CONFIG_FIELDS = [
   ["qa.forbiddenHosts", "Production hosts Claude never opens in a browser (the browser guard also blocks their subdomains).", "`[]`"],
   ["qa.devUrl", "Where the `qa` skill runs the checklist in the browser.", "`http://localhost:3000`"],
   ["db.targets", "Supabase projects: databases `agent-kit db` checks may run on — `{ name, kind, urlEnv }`, kinds `local` / `dev` / `staging` / `test`; the URL stays in the env var.", "`local` from `DATABASE_URL`"],
-  ["db.migrationsDir", "Supabase projects: the migrations folder `agent-kit db applied` reads.", "`supabase/migrations`"],
+  ["db.migrationsDir", "Supabase projects: the migrations folder, read by `agent-kit db applied`, `db lab` and `release`.", "`supabase/migrations`"],
+  ["db.lab.skip", "Migrations the database lab leaves out, each with its reason: `{ \"file.sql\": \"needs a real user\" }`.", "`{}`"],
   ["kitVersion", "Kit version that last wrote the setup (drives the upgrade notice).", "written by init"],
 ]
 
@@ -82,7 +83,7 @@ export function generatedPages(src) {
         "",
         s.description,
         "",
-        `- **Origin**: ${s.origin === "plugin" ? "plugin (every project)" : `template (installed in \`.claude/skills/\` of projects ${s.name.startsWith("commit-") ? "with that commit convention" : s.name === "prod-fix" ? "that use Supabase" : "on that stack"})`}`,
+        `- **Origin**: ${s.origin === "plugin" ? "plugin (every project)" : `template (installed in \`.claude/skills/\` of projects ${s.name.startsWith("commit-") ? "with that commit convention" : SUPABASE_SKILLS.includes(s.name) ? "that use Supabase" : "on that stack"})`}`,
         ...(s.files.length ? [`- **Files**: ${s.files.map((f) => `\`${f}\``).join(", ")}`] : []),
       ].join("\n"),
     )

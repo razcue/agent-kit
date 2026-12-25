@@ -22,7 +22,9 @@ export const HELP = `agent-kit — minimal agent-driven development kit for Clau
   agent-kit work <status|board|trace|new|park|resume> ...   active work, board, scenario trace; park / resume an item
   agent-kit specs <lint|next|merge|trace|list> ...   living specs: notation lint, next id, merge a change, trace
   agent-kit qa <sync|run|status|gaps> ...   QA checklist from the living specs, QA runs, test-data fixture gaps
-  agent-kit db <targets|migration|run|applied|prodfix> ...   database checks on the chosen targets, missing-migrations SQL, production-fix scaffold
+  agent-kit db <targets|migration|run|applied|prodfix|lab> ...   database checks on the chosen targets, missing-migrations SQL, production-fix scaffold
+      lab build | test [words…] | migration <file> | diff <file> | gc   the same project on a disposable PGlite database
+  agent-kit release <plan|record|mark|order|message> ...   what production has, the ordered steps still missing, facts for a PR message
   agent-kit preflight [base]   pre-merge checklist (exit 1 = block)
   agent-kit context [dir] [--budget N]   tokens loaded every session + invisible skills
   agent-kit usage [--days N]   usage signals for a retro
