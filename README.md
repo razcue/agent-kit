@@ -11,8 +11,8 @@ agent-kit/
 ├── plugin/                           the Claude Code plugin (versioned)
 │   ├── skills/        start · adopt · spec · feature · tdd · scripts · knowledge · decide · retro · commit · preflight
 │   ├── agents/        reviewer (read-only)
-│   ├── hooks/         SessionStart → profile, resume, knowledge + script index · PreToolUse(Bash) → git guard
-│   │                  PostToolUse(Write, Edit, Bash) → stray-script and knowledge reminders · Stop → checkpoint
+│   ├── hooks/         SessionStart → profile, resume, knowledge + script index · UserPromptSubmit → knowledge pointers · PreToolUse(Bash) → git guard
+│   │                  PostToolUse(Write, Edit, Bash) → stray-script, knowledge and shared-file reminders · Stop → checkpoint
 │   ├── scripts/       knowledge · scripts · tdd · work · preflight · context · usage · hooks (.mjs, no deps)
 │   ├── knowledge/     GLOBAL knowledge: stack/ · meta/ · ux/
 │   └── library/       GLOBAL reusable scripts

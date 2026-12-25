@@ -77,6 +77,7 @@ function readEntry(path, origin, scope) {
     type: data.type || "",
     status: data.status || "active",
     tags: Array.isArray(data.tags) ? data.tags : [],
+    pin: data.pin === "true",
     origin,
     scope,
     path,
@@ -85,13 +86,18 @@ function readEntry(path, origin, scope) {
   }
 }
 
-export function collect(opts) {
+/** @param tolerant skip an entry that can't be read instead of failing (hooks) */
+export function collect(opts, { tolerant = false } = {}) {
   const entries = []
   for (const root of scopeRoots(opts)) {
     if (!existsSync(root.dir)) continue
     for (const file of readdirSync(root.dir).sort()) {
       if (!file.endsWith(".md") || SKIP.has(file)) continue
-      entries.push(readEntry(join(root.dir, file), root.origin, root.scope))
+      try {
+        entries.push(readEntry(join(root.dir, file), root.origin, root.scope))
+      } catch (e) {
+        if (!tolerant) throw e
+      }
     }
   }
   return entries
@@ -227,10 +233,16 @@ export function writtenEntryProblems(file, project) {
   return [...errors, ...warnings]
 }
 
+/** Characters of pinned summaries a session start can show next to everything else. */
+export const PIN_BUDGET = 4000
+
 export function check(opts) {
   const entries = collect(opts)
   const errors = []
   const warnings = []
+  const pinned = entries.filter((e) => e.pin && e.origin === "project" && e.status === "active")
+  const size = pinned.reduce((n, e) => n + e.name.length + Math.min(160, e.summary.length) + 6, 0)
+  if (size > PIN_BUDGET) warnings.push(`${pinned.length} pinned entries take ${size} characters of every session (max ${PIN_BUDGET}); they may show by name only — unpin some`)
   const names = new Map()
   for (const e of entries) {
     const where = relative(process.cwd(), e.path)

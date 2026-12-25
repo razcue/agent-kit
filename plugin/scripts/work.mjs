@@ -10,11 +10,14 @@
 //   node work.mjs new feature|change <slug> [--title "…"]   next number + files from the templates
 //   node work.mjs park <id> [--note "where it stopped"]      set an active item aside (branch + next task kept)
 //   node work.mjs resume <id | words>                         bring a parked item back to its previous status
+//   node work.mjs files <id> [--all]                         its uncommitted files: only its own (+ git add command), shared, unassigned
+//   node work.mjs use <id>                                   this session works on that item (normally found by itself)
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs"
 import { basename, join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { repoRoot, tryGit } from "./changes.mjs"
 import { PLUGIN_ROOT, findProjectDir } from "./config.mjs"
+import { filesOf, renderFiles, useItem } from "./files.mjs"
 import { parseFrontmatter } from "./knowledge.mjs"
 import { changeScenarios, lintProject, listChanges, livingSpecs, parseSpec, scenarioChecks, testFiles, traceScenarios } from "./specs.mjs"
 
@@ -85,6 +88,16 @@ export function setFrontmatter(text, fields) {
 
 const workFile = (project, w) => join(project, w.kind === "feature" ? w.path : join(w.path, listChanges(project).find((c) => c.id === w.id)?.file ?? "proposal.md"))
 const byRef = (w, ref) => w.id === ref || w.id.startsWith(`${ref}-`)
+/** The `changes/073-slug` or `features/012-slug` key of the one item a reference names. */
+export function itemKey(project, ref) {
+  const [, kind, id] = String(ref ?? "").match(/^(?:(change|feature)s?[/ ])?(.+)$/) ?? []
+  const items = id ? collectWork(project).filter((w) => byRef(w, id) && (!kind || w.kind === kind)) : []
+  const open = items.length > 1 ? items.filter((w) => ACTIVE.has(w.status)) : items
+  const hits = open.length ? open : items
+  if (!hits.length) throw new Error(`no feature or change "${ref ?? ""}"`)
+  if (hits.length > 1) throw new Error(`"${ref}" matches ${hits.map((w) => `${w.kind}s/${w.id}`).join(", ")}; name one`)
+  return `${hits[0].kind}s/${hits[0].id}`
+}
 const currentBranch = (project) => tryGit(project, ["rev-parse", "--abbrev-ref", "HEAD"]) ?? "HEAD"
 const oneLine = (s) => String(s ?? "").replace(/\s+/g, " ").trim()
 
@@ -295,6 +308,19 @@ export function main(argv) {
     }
     return missing ? 1 : 0
   }
+  if (cmd === "files" || cmd === "use") {
+    try {
+      const item = itemKey(project, argv.slice(1).find((a) => !a.startsWith("--")))
+      if (cmd === "use") {
+        useItem(project, item)
+        console.log(`this session works on ${item}`)
+      } else console.log(renderFiles(item, filesOf(project, item), { all: argv.includes("--all") }))
+      return 0
+    } catch (e) {
+      console.error(`work: ${e.message}`)
+      return 1
+    }
+  }
   if (cmd === "park" || cmd === "resume") {
     try {
       const n = argv.indexOf("--note")
@@ -308,7 +334,7 @@ export function main(argv) {
       return 1
     }
   }
-  console.log('usage: work.mjs status | board | trace [NNN] | new feature|change <slug> [--title "…"] | park <id> [--note "…"] | resume <id | words>')
+  console.log('usage: work.mjs status | board | trace [NNN] | new feature|change <slug> [--title "…"] | park <id> [--note "…"] | resume <id | words> | files <id> [--all] | use <id>')
   return 2
 }
 

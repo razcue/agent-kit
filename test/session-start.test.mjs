@@ -69,21 +69,24 @@ test("session.R1.S1 the context lists kept scripts and never the scratch ones", 
   assert.doesNotMatch(text, /scratch\/t\d|5[01] scripts/)
 })
 
-const named = (key, n, len, name = "entry") => ({ key: `project/${key}`, origin: "project", items: Array.from({ length: n }, (_, i) => ({ name: `${key}-${name}-${i}`, summary: "s".repeat(len) })) })
+const named = (key, n, len, pins = 0) => ({ key: `project/${key}`, origin: "project", items: Array.from({ length: n }, (_, i) => ({ name: `${key}-entry-${i}`, summary: "s".repeat(len), pin: i < pins })) })
+const context = (groups) => renderContext({ head: ["h"], groups, scriptsHead: ["## Scripts"], scripts: [] })
 
-test("session.R2.S1 a large business scope keeps every entry name", () => {
-  const groups = [named("business", 60, 150), named("env", 10, 100)]
-  const text = renderContext({ head: ["h"], groups, scriptsHead: ["## Scripts"], scripts: [] })
-  assert.ok(text.length <= CONTEXT_LIMIT)
-  for (let i = 0; i < 60; i++) assert.ok(text.includes(`business-entry-${i}`), String(i))
-  assert.match(text, /- env-entry-0 — s/, "a small scope keeps its summaries")
+test("session.R2.S1 a large scope shows its count and its pinned entries", () => {
+  const text = context([named("business", 60, 150, 2), named("env", 11, 100)])
+  assert.match(text, /### project\/business — 60 entries \(use find\); pinned:\n- business-entry-0 — s+\n- business-entry-1 — s+\n### project\/env — 11 entries \(use find\)\n/)
+  assert.doesNotMatch(text, /business-entry-2|env-entry/)
 })
 
-test("session.R2.S2 when names don't fit either, business is the last to become a count", () => {
-  const long = "a-long-descriptive-entry-name-of-fifty-characters"
-  const groups = [named("business", 100, 150, long), named("env", 90, 150, long), named("decisions", 80, 150, long)]
-  const text = renderContext({ head: ["h"], groups, scriptsHead: ["## Scripts"], scripts: [] })
+test("session.R2.S2 pinned entries that don't fit are shown by name", () => {
+  const text = context([named("business", 100, 150, 70), named("env", 10, 150)])
   assert.ok(text.length <= CONTEXT_LIMIT)
-  assert.match(text, /### project\/env — 90 entries \(use find\)/)
-  assert.match(text, new RegExp(`business-${long}-99`))
+  assert.match(text, /### project\/env — 10 entries \(use find\)\n/, "small scopes give way first")
+  assert.match(text, /project\/business — 100 entries \(use find\); pinned: business-entry-0, .*business-entry-69/)
+  assert.ok(context([named("business", 900, 150, 900)]).length <= CONTEXT_LIMIT)
+})
+
+test("session.R2.S3 a small scope shows all its summaries", () => {
+  const text = context([named("env", 10, 100)])
+  for (let i = 0; i < 10; i++) assert.match(text, new RegExp(`- env-entry-${i} — s`))
 })

@@ -9,7 +9,7 @@ A minimal harness for agent-driven development with Claude Code. It gives every 
 | Documentation | https://razcue.github.io/agent-kit/ (English and Spanish) | Read everything: installation, concepts, guides, reference |
 | Docs for agents (MCP) | https://razcue-agent-kit.vercel.app/mcp | This plugin declares it as `agent-kit-docs`, so Claude can look things up in the docs |
 | Claude Code plugin | `/plugin install agent-kit --marketplace razcue/agent-kit` | This plugin, from the repository's marketplace |
-| npm CLI | `npx @razcue/agent-kit@0.17.0 init my-project` | Sets up a project for the plugin |
+| npm CLI | `npx @razcue/agent-kit@0.18.0 init my-project` | Sets up a project for the plugin |
 
 The documentation also publishes `llms.txt` and `llms-full.txt`.
 
@@ -17,11 +17,12 @@ The documentation also publishes `llms.txt` and `llms-full.txt`.
 
 - **11 skills**, loaded only when a task needs them: `start`, `spec`, `feature`, `tdd`, `scripts`, `knowledge`, `decide`, `qa`, `preflight`, `retro`, `adopt`. (The commit skill — `commit-conventional` or `commit-free` — is installed into each project by `agent-kit init`.)
 - **A read-only `reviewer` agent** that reviews a diff against its change and its scenarios.
-- **5 hooks** (Claude Code only):
+- **6 hooks** (Claude Code only):
   - `SessionStart` reads `agent-kit.json`, the project's `.knowledge/`, `work/` and `scripts/` folders and the last checkpoint, and adds a short project context to the session.
+  - `UserPromptSubmit` compares the words of your prompt with the names, tags and summaries of the knowledge entries and points Claude to at most 3 that clearly match. Plain word matching on your machine.
   - `PreToolUse` (Bash) checks git commands against the git flow in `agent-kit.json` and blocks the ones it forbids, such as a commit on the main branch or a force-push.
   - `PreToolUse` (browser tools: `navigate`, `browser_batch`, `javascript_tool`) blocks opening a production host listed in `qa.forbiddenHosts` of `agent-kit.json`, or one of its subdomains.
-  - `PostToolUse` (Write) reminds the agent to keep and document a script it wrote somewhere it would be lost.
+  - `PostToolUse` (Write, Edit, Bash) reminds the agent to keep and document a script it wrote somewhere it would be lost, checks knowledge entries as they are written, and records in `.agent-kit/` which change each edited file belongs to.
   - `Stop` writes `.agent-kit/checkpoint.json` (branch, changed files, active work) so the next session can resume.
 - **The `agent-kit-docs` MCP server** (remote, https), with two read-only tools: `list-pages` and `get-page`.
 - **Zero-dependency Node scripts** (`plugin/scripts/`) for specs, QA, work tracking, knowledge, TDD, preflight and commits.
@@ -47,7 +48,7 @@ From your shell: `claude plugin install agent-kit --marketplace razcue/agent-kit
 The companion CLI asks a few fixed questions and writes `agent-kit.json`, a managed block in `AGENTS.md`, settings, knowledge and work folders:
 
 ```bash
-npx @razcue/agent-kit@0.17.0 init my-project
+npx @razcue/agent-kit@0.18.0 init my-project
 ```
 
 Then open Claude Code in the project. Without that file, the skills still load but the hooks stay silent.

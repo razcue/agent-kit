@@ -1,5 +1,5 @@
 {
-  "description": "agent-kit: session context + resume, git-flow guard, production browser guard, stray-script and knowledge reminders, end-of-turn checkpoint",
+  "description": "agent-kit: session context + resume, knowledge pointers for the prompt, git-flow guard, production browser guard, stray-script, knowledge and shared-file reminders, end-of-turn checkpoint",
   "hooks": {
     "SessionStart": [
       {
@@ -8,6 +8,17 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/session-start.mjs\"",
             "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/recall.mjs\"",
+            "timeout": 5
           }
         ]
       }

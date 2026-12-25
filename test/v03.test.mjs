@@ -145,7 +145,7 @@ test("session-start: context stays under Claude Code's 10k hook limit", async ()
   })
   assert.ok(big.length <= CONTEXT_LIMIT, `${big.length} chars`)
   assert.match(big, /### global\/stack — 80 entries \(use find\)/)
-  assert.match(big, /### project\/business\n- e0/, "project knowledge is kept longest")
+  assert.match(big, /### project\/business — 30 entries \(use find\)\n/, "over 10 entries: a count, without pins")
 
   const huge = renderContext({ head, groups: [{ key: "project/x", origin: "project", items: entries(500, 300) }], scriptsHead, scripts: [] })
   assert.ok(huge.length <= CONTEXT_LIMIT)

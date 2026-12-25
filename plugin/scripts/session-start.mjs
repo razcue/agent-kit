@@ -8,8 +8,11 @@ import { pathToFileURL } from "node:url"
 import { STATE_DIR, compareVersions, findProjectDir, globalKnowledge, hookLog, pluginVersion, readProject } from "./config.mjs"
 import { collect } from "./knowledge.mjs"
 import { collectScripts } from "./scripts.mjs"
+import { retroNudge } from "./corrections.mjs"
+import { forgetSession } from "./recall.mjs"
 import { ACTIVE, collectWork } from "./work.mjs"
 import { tryGit } from "./changes.mjs"
+import { startRecord } from "./files.mjs"
 import { checkpointName } from "./checkpoint.mjs"
 import { livingSpecs, parseSpec } from "./specs.mjs"
 
@@ -17,23 +20,33 @@ import { livingSpecs, parseSpec } from "./specs.mjs"
 export const CONTEXT_LIMIT = 9_500
 const clip = (text, n = 160) => (text.length > n ? `${text.slice(0, n - 1)}…` : text)
 
+/** Project scopes up to this size show every summary; larger ones a count and their pinned entries. */
+export const SMALL_SCOPE = 10
+
 /**
- * Renders the session context within `limit` characters. When too long it collapses,
- * in order: global knowledge groups to a count (largest first), the scripts list,
- * project groups to entry names (largest first), then to a count, `business` last.
+ * Renders the session context within `limit` characters. A large project scope shows its count and the
+ * entries marked `pin: true`; the UserPromptSubmit hook (recall.mjs) brings the others when they matter.
+ * When too long it collapses, in order: global groups to a count (largest first), the scripts list,
+ * small project scopes to count + pinned (`business` last), then pinned entries to names.
  */
 export function renderContext({ head, groups, scriptsHead, scripts }, limit = CONTEXT_LIMIT) {
-  const shown = new Map(groups.map((g) => [g.key, "summaries"]))
+  const own = groups.filter((g) => g.origin !== "global")
+  const shown = new Map(groups.map((g) => [g.key, g.origin === "global" || g.items.length <= SMALL_SCOPE ? "summaries" : "pinned"]))
   let scriptsOpen = true
+  const line = (e) => `- ${e.name} — ${clip(e.summary)}`
+  const group = (g) => {
+    const mode = shown.get(g.key)
+    if (mode === "summaries") return [`### ${g.key}`, ...g.items.map(line)]
+    const pinned = mode === "count" ? [] : g.items.filter((e) => e.pin)
+    const title = `### ${g.key} — ${g.items.length} entries (use find)`
+    if (!pinned.length) return [title]
+    return mode === "pinned" ? [`${title}; pinned:`, ...pinned.map(line)] : [`${title}; pinned: ${pinned.map((e) => e.name).join(", ")}`]
+  }
   const render = () =>
     [
       ...head,
       ...(groups.length ? [] : ["_(no entries yet)_"]),
-      ...groups.flatMap((g) => {
-        if (shown.get(g.key) === "summaries") return [`### ${g.key}`, ...g.items.map((e) => `- ${e.name} — ${clip(e.summary)}`)]
-        if (shown.get(g.key) === "names") return [`### ${g.key} — ${g.items.length} entries, names only`, g.items.map((e) => e.name).join(", ")]
-        return [`### ${g.key} — ${g.items.length} entries (use find)`]
-      }),
+      ...groups.flatMap(group),
       "",
       ...scriptsHead,
       ...(scripts.length === 0
@@ -43,13 +56,13 @@ export function renderContext({ head, groups, scriptsHead, scripts }, limit = CO
           : [`- ${scripts.length} scripts (use find)`]),
     ].join("\n")
   const bySize = (list) => [...list].sort((a, b) => b.items.length - a.items.length)
-  const own = bySize(groups.filter((g) => g.origin !== "global"))
   const isBusiness = (g) => g.key === "project/business"
+  const businessLast = [...bySize(own.filter((g) => !isBusiness(g))), ...own.filter(isBusiness)]
   const steps = [
     ...bySize(groups.filter((g) => g.origin === "global")).map((g) => () => shown.set(g.key, "count")),
     () => (scriptsOpen = false),
-    ...own.map((g) => () => shown.set(g.key, "names")),
-    ...[...own.filter((g) => !isBusiness(g)), ...own.filter(isBusiness)].map((g) => () => shown.set(g.key, "count")),
+    ...businessLast.filter((g) => shown.get(g.key) === "summaries").map((g) => () => shown.set(g.key, "pinned")),
+    ...businessLast.map((g) => () => shown.set(g.key, "pinned names")),
   ]
   let text = render()
   for (const step of steps) {
@@ -171,6 +184,11 @@ function main() {
   const project = readProject(dir)
   if (!project) return
 
+  try {
+    startRecord(dir)
+  } catch {
+    /* the record is optional */
+  }
   const out = [
     `# agent-kit · ${project.name}`,
     "",
@@ -194,8 +212,15 @@ function main() {
   ]
 
   out.push(...resumeSection(dir))
+  if (input?.source === "compact") forgetSession(dir, input.session_id)
   const nudge = compactNudge(dir, input?.source)
   if (nudge) out.push(nudge, "")
+  try {
+    const retro = retroNudge(dir)
+    if (retro) out.push(retro, "")
+  } catch {
+    /* only a suggestion */
+  }
 
   const entries = collect().filter((e) => e.status === "active" || e.status === "proposed")
   const g = globalKnowledge()

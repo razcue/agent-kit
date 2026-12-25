@@ -44,8 +44,8 @@ test("hooks: every command points to an existing script", () => {
 
 test("hooks: silent and successful outside agent-kit projects", () => {
   const foreign = mkdtempSync(join(tmpdir(), "not-agent-kit-"))
-  const input = JSON.stringify({ cwd: foreign, tool_input: { command: "git commit -m x", file_path: "/tmp/x.mjs", url: "https://example.com" } })
-  for (const script of ["session-start.mjs", "git-guard.mjs", "browser-guard.mjs", "script-nudge.mjs", "checkpoint.mjs"]) {
+  const input = JSON.stringify({ cwd: foreign, prompt: "x", tool_input: { command: "git commit -m x", file_path: "/tmp/x.mjs", url: "https://example.com" } })
+  for (const script of ["session-start.mjs", "recall.mjs", "git-guard.mjs", "browser-guard.mjs", "script-nudge.mjs", "checkpoint.mjs"]) {
     const r = spawnSync("node", [join(PLUGIN, "scripts", script)], { cwd: foreign, input, encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: foreign } })
     assert.equal(r.status, 0, `${script} exit ${r.status}: ${r.stderr}`)
     assert.equal(r.stdout, "", `${script} printed output outside a project`)
@@ -63,7 +63,7 @@ test("hooks: each runs within the latency budget in a real project", () => {
   spawnSync("node", [join(ROOT, "cli/index.mjs"), "init", dir, "--yes", "--kind", "existing", "--name", "lat", "--git", "pr"], { encoding: "utf8" })
   spawnSync("git", ["init", "-q", "-b", "main"], { cwd: dir })
   const input = JSON.stringify({ cwd: dir, tool_input: { command: "git status", file_path: join(dir, "notes.mjs") } })
-  for (const script of ["session-start.mjs", "git-guard.mjs", "browser-guard.mjs", "script-nudge.mjs", "checkpoint.mjs"]) {
+  for (const script of ["session-start.mjs", "recall.mjs", "git-guard.mjs", "browser-guard.mjs", "script-nudge.mjs", "checkpoint.mjs"]) {
     const started = Date.now()
     const r = spawnSync("node", [join(PLUGIN, "scripts", script)], { cwd: dir, input, encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: dir } })
     const ms = Date.now() - started

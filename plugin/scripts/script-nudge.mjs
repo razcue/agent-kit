@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // PostToolUse hook (Write, Edit, Bash): reminds the agent when it wrote a script
 // where it will be lost, or a knowledge entry that isn't valid, and records the
-// project scripts a Bash command ran. Never blocks; silent when all is well.
+// project scripts a Bash command ran and which work item each edited file belongs to.
+// Never blocks; silent when all is well.
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs"
 import { dirname, join, relative, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 import { tryGit } from "./changes.mjs"
 import { STATE_DIR, findProjectDir, globalLibrary, hookLog } from "./config.mjs"
+import { recordEdits } from "./files.mjs"
 import { dropPrefixes, splitSegments, tokenize } from "./git-guard.mjs"
 import { writtenEntryProblems } from "./knowledge.mjs"
 import { SCRIPT_EXT } from "./scripts.mjs"
@@ -113,6 +115,12 @@ function main() {
   for (const f of written) {
     const problems = writtenEntryProblems(f, project)
     if (problems.length) notes.push(`[agent-kit] Knowledge entry ${relative(project, f)} needs a fix: ${problems.join("; ")}.`)
+  }
+  try {
+    const diff = response?.bashEditDiff
+    notes.push(...recordEdits(project, { session: input.session_id, files: written, ...(bash ? { ms: Number(input.duration_ms) || 0, unsure: diff?.shared === true } : {}) }))
+  } catch (e) {
+    hookLog(`PostToolUse:${tool}`, `files: ${e.message}`)
   }
   if (!notes.length) return
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: notes.slice(0, 5).join("\n") } }))

@@ -11,6 +11,7 @@ import { SCRIPT_EXT, parseHeader } from "./scripts.mjs"
 import { findProjectDir } from "./config.mjs"
 import { projectTestConfig, tddStatus } from "./tdd.mjs"
 import { testFiles, workGaps } from "./work.mjs"
+import { checkRules, loadRules } from "./rules.mjs"
 import { qaPreflight } from "./qa.mjs"
 
 export { addedLines } from "./changes.mjs"
@@ -44,14 +45,17 @@ export function duplicateMigrations(files, status) {
  * @param lint spec notation errors (`file: message`)
  * @param sameNumber groups of migrations sharing a number (duplicateMigrations)
  * @param fetchAge days since the last `git fetch`, or null
+ * @param rules warnings and violations of the project's own rules (rules.mjs)
  * @param qa QA warnings from qaPreflight (stale checklist, unknown fixtures, migrations without seed/purge changes)
  */
-export function analyze({ status, added, untested = [], undocumentedScripts = [], gaps = [], unmerged = [], living = null, lint = [], qa = null, sameNumber = [], fetchAge = null }) {
+export function analyze({ status, added, untested = [], undocumentedScripts = [], gaps = [], unmerged = [], living = null, lint = [], qa = null, sameNumber = [], fetchAge = null, rules = null }) {
   const report = { violations: [], database: [], configuration: [], dependencies: [], warnings: [] }
   if (fetchAge > FETCH_MAX_DAYS)
     report.warnings.push(`the last \`git fetch\` was ${fetchAge} days ago — run it so this compares with the current main branch`)
   for (const group of sameNumber)
     report.warnings.push(`migrations with the same number: ${group.map((f) => `\`${f}\``).join(", ")} — rename the new one`)
+  report.violations.push(...(rules?.violations ?? []))
+  report.warnings.push(...(rules?.warnings ?? []))
   for (const file of untested) report.violations.push(`\`${file}\` changed without a test — TDD: write the failing test first`)
   for (const file of undocumentedScripts)
     report.violations.push(`\`${file}\` has no @summary/@usage header — document it (scripts skill)`)
@@ -140,6 +144,7 @@ function main([baseArg]) {
     ...work,
     qa: qaPreflight(project, status),
     sameNumber: duplicateMigrations(files.filter((f) => status.get(f) !== "D"), status),
+    rules: checkRules(loadRules(project), added),
     fetchAge: fetchAgeDays(root, baseBranch(root, baseArg)),
   })
   console.log(render(report, label))

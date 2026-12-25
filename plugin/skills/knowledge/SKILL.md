@@ -27,7 +27,7 @@ One concept per Markdown file, linked with `[[name]]`. The session context lists
    | UI/UX conventions for every project | `ux` | global |
    | architecture, workflow, cross-project decisions | `meta` | global |
 
-   Global entries go to the agent-kit clone. If `knowledge.mjs paths` says global is not writable, write the entry in the project and tell the user to run `npx @razcue/agent-kit@0.17.0 setup` in their agent-kit clone to make global writable.
+   Global entries go to the agent-kit clone. If `knowledge.mjs paths` says global is not writable, write the entry in the project and tell the user to run `npx @razcue/agent-kit@0.18.0 setup` in their agent-kit clone to make global writable.
 3. **Write the file** `<scope>/<name>.md` (kebab-case `name` = file name):
    ```markdown
    ---
@@ -44,7 +44,8 @@ One concept per Markdown file, linked with `[[name]]`. The session context lists
 4. Run `node <knowledge.mjs> index` (add `--global` for global writes) then `check`. Fix errors.
 
 ## Rules
-- The `summary` line is what loads every session: make it self-sufficient.
+- The `summary` line is what sessions see: make it self-sufficient. In scopes with over 10 entries it shows up when a prompt matches the entry's name, tags or summary, so put the words the user says in `tags`.
+- `pin: true` shows an entry at every session start, whatever its scope's size. Only for what matters in almost any task (a few per project), and ask the user.
 - State the **why**; a rule without its reason gets misapplied.
 - No secrets, tokens or passwords anywhere in knowledge.
 - Don't copy what the code or git history already says; record what is not derivable.

@@ -16,6 +16,7 @@ Read `.knowledge/stack/commit-style.md`. If it is missing and the repository has
 ## 3. What goes in
 - `git status --short` and `node <scripts>/commit.mjs draft [--staged]` (files grouped by suggested scope, plus a type hint).
 - One logical change per commit. If unrelated areas changed, propose separate commits (one per scope) and which files go in each. "One commit for all" → one commit, the body lists the areas.
+- **One change among several** ("commit files for 073 only"): `node <scripts>/work.mjs files 073` lists the files that are only its own with the exact command to stage them, the ones shared with other changes, and the unassigned ones. Use that command; never add a shared or unassigned file without asking. A shared file → ask: commit both changes together, or the other one first. Never suggest a stash, a worktree or a WIP commit to separate them.
 - **Message for a PR or for several commits** ("message to merge the last 4 commits"): start from `node <scripts>/release.mjs message [range | N]`: its commits, migrations, new variables and production fixes.
 - Never commit secrets, `.env*`, `.agent-kit/` or `.knowledge/local/`.
 
