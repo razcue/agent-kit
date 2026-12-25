@@ -42,7 +42,7 @@
     "test": "node --test test/*.test.mjs scripts/*/*.test.mjs",
     "knowledge:index": "node plugin/scripts/knowledge.mjs index --global",
     "knowledge:check": "node plugin/scripts/knowledge.mjs check --global",
-    "prepare": "husky"
+    "prepare": "husky || true"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.3",
