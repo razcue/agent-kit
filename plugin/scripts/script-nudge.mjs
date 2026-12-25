@@ -38,6 +38,19 @@ export function bashFiles(response, field = "changedFiles") {
   return Array.isArray(list) ? list.filter((f) => typeof f === "string") : []
 }
 
+/**
+ * (path) → the lines this tool call changed in it: hunks, null when it created the file, undefined
+ * when Claude Code didn't say (at most 5 files per command).
+ */
+export function hunksIn(response, bash) {
+  if (!bash) return () => (response?.type === "create" ? null : (response?.structuredPatch ?? undefined))
+  const files = response?.bashEditDiff?.files
+  return (path) => {
+    const f = Array.isArray(files) ? files.find((x) => x?.filePath === path) : null
+    return !f || f.deleted ? undefined : f.created ? null : f.hunks
+  }
+}
+
 const INTERPRETER = /^(node|bash|sh|python3?|tsx(@[\w.-]+)?)$/
 const INLINE = new Set(["-e", "--eval", "-p", "--print", "-c", "-m"])
 
@@ -118,7 +131,7 @@ function main() {
   }
   try {
     const diff = response?.bashEditDiff
-    notes.push(...recordEdits(project, { session: input.session_id, files: written, ...(bash ? { ms: Number(input.duration_ms) || 0, unsure: diff?.shared === true } : {}) }))
+    notes.push(...recordEdits(project, { session: input.session_id, files: written, hunks: hunksIn(response, bash), ...(bash ? { ms: Number(input.duration_ms) || 0, unsure: diff?.shared === true } : {}) }))
   } catch (e) {
     hookLog(`PostToolUse:${tool}`, `files: ${e.message}`)
   }

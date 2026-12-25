@@ -1,5 +1,5 @@
 ---
-status: accepted # 0.16.2 (F1–F11) done in change 011; 0.17.0 (N1, N2) in 012 and 013; 0.18.0 (N3, N4, N5 without splitting shared files) in 014–016; that split (0.18.1) and N6–N8 open
+status: accepted # 0.16.2 (F1–F11) done in change 011; 0.17.0 (N1, N2) in 012 and 013; 0.18.0 (N3, N4, N5 without splitting shared files) in 014–016; 0.18.1 (that split and a partial check) in 017; N6–N8 open
 kind: workflow
 date: 2026-12-24
 from: five weeks of daily use in a production ERP (kit 0.16.1), one game project, and web research

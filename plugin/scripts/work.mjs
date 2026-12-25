@@ -10,15 +10,17 @@
 //   node work.mjs new feature|change <slug> [--title "…"]   next number + files from the templates
 //   node work.mjs park <id> [--note "where it stopped"]      set an active item aside (branch + next task kept)
 //   node work.mjs resume <id | words>                         bring a parked item back to its previous status
-//   node work.mjs files <id> [--all]                         its uncommitted files: only its own (+ git add command), shared, unassigned
+//   node work.mjs files <id> [--all]                         its uncommitted files: only its own (+ git add command), its lines of shared ones (+ patch), unassigned
+//   node work.mjs check <id> [--keep]                        run the project's checks on the last commit + its files, in a temporary folder
 //   node work.mjs use <id>                                   this session works on that item (normally found by itself)
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs"
 import { basename, join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { repoRoot, tryGit } from "./changes.mjs"
 import { PLUGIN_ROOT, findProjectDir } from "./config.mjs"
-import { filesOf, renderFiles, useItem } from "./files.mjs"
+import { filesOf, renderFiles, useItem, writePatch } from "./files.mjs"
 import { parseFrontmatter } from "./knowledge.mjs"
+import { checkItem } from "./partial.mjs"
 import { changeScenarios, lintProject, listChanges, livingSpecs, parseSpec, scenarioChecks, testFiles, traceScenarios } from "./specs.mjs"
 
 export { testFiles }
@@ -308,13 +310,17 @@ export function main(argv) {
     }
     return missing ? 1 : 0
   }
-  if (cmd === "files" || cmd === "use") {
+  if (cmd === "files" || cmd === "use" || cmd === "check") {
     try {
       const item = itemKey(project, argv.slice(1).find((a) => !a.startsWith("--")))
+      if (cmd === "check") return checkItem(project, item, { keep: argv.includes("--keep") })
       if (cmd === "use") {
         useItem(project, item)
         console.log(`this session works on ${item}`)
-      } else console.log(renderFiles(item, filesOf(project, item), { all: argv.includes("--all") }))
+      } else {
+        const files = filesOf(project, item)
+        console.log(renderFiles(item, files, { all: argv.includes("--all"), patch: writePatch(project, item, files.shared) }))
+      }
       return 0
     } catch (e) {
       console.error(`work: ${e.message}`)
@@ -334,7 +340,7 @@ export function main(argv) {
       return 1
     }
   }
-  console.log('usage: work.mjs status | board | trace [NNN] | new feature|change <slug> [--title "…"] | park <id> [--note "…"] | resume <id | words> | files <id> [--all] | use <id>')
+  console.log('usage: work.mjs status | board | trace [NNN] | new feature|change <slug> [--title "…"] | park <id> [--note "…"] | resume <id | words> | files <id> [--all] | check <id> [--keep] | use <id>')
   return 2
 }
 

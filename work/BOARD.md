@@ -22,3 +22,4 @@
 | [change 014-files-per-change](changes/014-files-per-change) — Files per change, one working tree | done | 2/2 | — |
 | [change 015-knowledge-recall](changes/015-knowledge-recall) — Knowledge that arrives when it's needed | done | 3/3 | — |
 | [change 016-corrections-to-checks](changes/016-corrections-to-checks) — Corrections become checks | done | 4/4 | — |
+| [change 017-split-shared-files](changes/017-split-shared-files) — Split a shared file and check a partial commit | done | 5/5 | — |

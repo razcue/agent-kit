@@ -51,6 +51,7 @@ export const CONFIG_FIELDS = [
   ["gitFlow", "What the agent may do with git (enforced by a hook).", "`pr`"],
   ["mainBranch", "The main (production) branch: detected from git at setup (origin's HEAD, or the only main / master / trunk / production / prod branch), asked when not sure; `upgrade` re-checks that it exists. Preflight compares against it; the git guard protects it.", "detected, else `main`"],
   ["testIgnore", "Paths without unit tests (thin route handlers).", "`apps/*/server/api/` in the monorepo"],
+  ["check", "Commands that `agent-kit work check` runs on one change alone, one after another.", "the `typecheck` script"],
   ["testCommand", "Command that runs the tests, when not the default.", "—"],
   ["contextBudget", "Tokens per session above which `doctor` fails.", "`8000`"],
   ["supabaseMcp", "Supabase project ref for the read-only MCP server in `.mcp.json`.", "—"],

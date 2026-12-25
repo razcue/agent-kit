@@ -19,7 +19,7 @@ export const HELP = `agent-kit — minimal agent-driven development kit for Clau
   agent-kit knowledge <paths|find|index|check> ...   knowledge base tools
   agent-kit scripts <find|list|run|test|new|index|check> ...   script registry
   agent-kit tdd <status|run> ...   TDD status and related-test runs
-  agent-kit work <status|board|trace|new|park|resume|files|use> ...   active work, board, scenario trace; park / resume an item; the uncommitted files of one item
+  agent-kit work <status|board|trace|new|park|resume|files|check|use> ...   active work, board, scenario trace; park / resume an item; the uncommitted files of one item, and a check of them alone
   agent-kit specs <lint|next|merge|trace|list> ...   living specs: notation lint, next id, merge a change, trace
   agent-kit qa <sync|run|status|gaps> ...   QA checklist from the living specs, QA runs, test-data fixture gaps
   agent-kit db <targets|migration|run|applied|prodfix|lab> ...   database checks on the chosen targets, missing-migrations SQL, production-fix scaffold

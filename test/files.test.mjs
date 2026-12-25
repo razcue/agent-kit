@@ -98,7 +98,7 @@ test("files.R2.S1 only, shared and unassigned; the command has the first list", 
   edit(dir, "A", "both.ts")
   put(dir, "by-hand.ts", "x")
   const r = lists(dir, "073")
-  assert.deepEqual(r.shared, ["both.ts (new) — also 067-old"])
+  assert.deepEqual(r.shared, ["both.ts (new) — also 067-old (a new file can't be split)"])
   assert.deepEqual(r.unassigned, ["by-hand.ts (new) — no recorded edit"])
   assert.match(r.out, /git --literal-pathspecs add -- \\\n {2}mine\.ts \\\n {2}work\/changes\/073-stock\/tasks\.md\n/)
 })

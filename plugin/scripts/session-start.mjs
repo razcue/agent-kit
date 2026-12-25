@@ -12,7 +12,7 @@ import { retroNudge } from "./corrections.mjs"
 import { forgetSession } from "./recall.mjs"
 import { ACTIVE, collectWork } from "./work.mjs"
 import { tryGit } from "./changes.mjs"
-import { startRecord } from "./files.mjs"
+import { startRecord, tidyCopies } from "./files.mjs"
 import { checkpointName } from "./checkpoint.mjs"
 import { livingSpecs, parseSpec } from "./specs.mjs"
 
@@ -186,6 +186,7 @@ function main() {
 
   try {
     startRecord(dir)
+    tidyCopies(dir)
   } catch {
     /* the record is optional */
   }
