@@ -150,11 +150,12 @@ ORDER BY status DESC, f.filename;
 }
 
 const head = (step, slug, what, reads, writes) => `-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
--- @name ${step}
--- @summary ${slug}: ${what}
+-- @name: ${step}
+-- @summary: ${slug} — ${what}
+-- @usage: paste into the SQL Editor of the affected environment, then paste the result back
+-- @tags: [prod]
 -- @reads ${reads}
 -- @writes ${writes}
--- Run by the user in the SQL Editor of the affected environment; paste the result back.
 -- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 `
 

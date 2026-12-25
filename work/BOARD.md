@@ -16,3 +16,4 @@
 | [change 008-workflow-fit](changes/008-workflow-fit) — Fit the workflow to how the user works | done | 14/14 | — |
 | [change 009-parked-work](changes/009-parked-work) — Parked work that survives topic and branch switches | done | 8/8 | — |
 | [change 010-database-checks](changes/010-database-checks) — Database checks on real PostgreSQL and the prod-fix skill | done | 6/6 | — |
+| [change 011-daily-use-fixes](changes/011-daily-use-fixes) — Fixes from five weeks of daily use (0.16.2) | done | 8/8 | — |

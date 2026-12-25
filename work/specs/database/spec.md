@@ -108,7 +108,7 @@ When `db-check applied` runs, the CLI shall print one read-only query that lists
 - Then the name appears as `'0003_o''brien.sql'`
 
 ### database.R7 — Prod-fix scaffold
-When `db-check prodfix new <slug>` runs, the CLI shall create `scripts/prod/<date>-<slug>/` with `1-detect.sql`, `2-simulate.sql`, `3-apply.sql`, `4-verify.sql` and `README.md`, each script headed with what it reads and writes, and never overwrite an existing folder.
+When `db-check prodfix new <slug>` runs, the CLI shall create `scripts/prod/<date>-<slug>/` with `1-detect.sql`, `2-simulate.sql`, `3-apply.sql`, `4-verify.sql` and `README.md`, each script with a header the script registry reads (`@name`, `@summary`, `@usage`) that also says what it reads and writes, and never overwrite an existing folder.
 
 #### database.R7.S1 — Four steps and a report @simple
 - Given a project
@@ -119,6 +119,11 @@ When `db-check prodfix new <slug>` runs, the CLI shall create `scripts/prod/<dat
 - Given that folder already exists today
 - When the same command runs again
 - Then it exits 1 and no file changes
+
+#### database.R7.S3 — The registry accepts it @interface
+- Given a fix just created with `prodfix new`
+- When `scripts check` runs
+- Then none of its four scripts is reported
 
 ### database.R8 — Prod-fix skill for Supabase projects
 Where the project uses Supabase, `init` shall install the `prod-fix` project skill, which runs the four steps in order with the user (they run each script and paste the result), and never connects to production.

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { join } from "node:path"
 import { test } from "node:test"
-import { compactNudge, driftNotice, parkedSection, resumeSection } from "../plugin/scripts/session-start.mjs"
+import { CONTEXT_LIMIT, compactNudge, driftNotice, parkedSection, renderContext, resumeSection } from "../plugin/scripts/session-start.mjs"
 import { parkWork } from "../plugin/scripts/work.mjs"
 import { FEATURE, SCRIPTS, project, put } from "./helpers/work-fixture.mjs"
 
@@ -57,4 +57,33 @@ test("resume.R5.S1 resume.R5.S2 resume.R5.S3 /clear nudge only after a compactio
   assert.doesNotMatch(line, /feature|change /)
   const r = spawnSync("node", [join(SCRIPTS, "session-start.mjs")], { cwd: dir, input: JSON.stringify({ source: "compact", cwd: dir }), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: dir } })
   assert.match(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, /\/clear/)
+})
+
+test("session.R1.S1 the context lists kept scripts and never the scratch ones", () => {
+  const files = { "scripts/db/seed.mjs": "// @summary: Seeds\n// @usage: u\n" }
+  for (let i = 0; i < 50; i++) files[`.agent-kit/scratch/t${i}.mjs`] = "x\n"
+  const dir = project(files)
+  const r = spawnSync("node", [join(SCRIPTS, "session-start.mjs")], { cwd: dir, env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, input: "{}", encoding: "utf8" })
+  const text = JSON.parse(r.stdout).hookSpecificOutput.additionalContext
+  assert.match(text, /project\/seed — Seeds/)
+  assert.doesNotMatch(text, /scratch\/t\d|5[01] scripts/)
+})
+
+const named = (key, n, len, name = "entry") => ({ key: `project/${key}`, origin: "project", items: Array.from({ length: n }, (_, i) => ({ name: `${key}-${name}-${i}`, summary: "s".repeat(len) })) })
+
+test("session.R2.S1 a large business scope keeps every entry name", () => {
+  const groups = [named("business", 60, 150), named("env", 10, 100)]
+  const text = renderContext({ head: ["h"], groups, scriptsHead: ["## Scripts"], scripts: [] })
+  assert.ok(text.length <= CONTEXT_LIMIT)
+  for (let i = 0; i < 60; i++) assert.ok(text.includes(`business-entry-${i}`), String(i))
+  assert.match(text, /- env-entry-0 — s/, "a small scope keeps its summaries")
+})
+
+test("session.R2.S2 when names don't fit either, business is the last to become a count", () => {
+  const long = "a-long-descriptive-entry-name-of-fifty-characters"
+  const groups = [named("business", 100, 150, long), named("env", 90, 150, long), named("decisions", 80, 150, long)]
+  const text = renderContext({ head: ["h"], groups, scriptsHead: ["## Scripts"], scripts: [] })
+  assert.ok(text.length <= CONTEXT_LIMIT)
+  assert.match(text, /### project\/env — 90 entries \(use find\)/)
+  assert.match(text, new RegExp(`business-${long}-99`))
 })

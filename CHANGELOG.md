@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.16.2 — 2026-12-25
+Fixes from five weeks of daily use in a production project.
+- **Preflight and `tdd status` compare with the right base**: the main branch or `origin/<main>`, whichever is nearer to your work. A local main left behind by merges on the remote no longer lists shipped migrations as new. The report names the ref and its date, and warns when the last `git fetch` is over 7 days old.
+- **Migration numbers**: preflight warns when a new migration shares its number with another one in the folder.
+- **Production fixes in the script registry**: scripts in `scripts/prod/<fix>/` are named `<fix>/<step>`, so the shared step names are no longer duplicate errors, and each fix is one row of `scripts/README.md` (run `agent-kit scripts index` once). `prodfix new` now writes headers the registry reads.
+- **`@test`** may be written from the project root, not only from the script's folder.
+- **Session context**: only kept scripts are listed and counted. When project knowledge doesn't fit, its scopes show entry names before falling back to a count, `business` last.
+- **Git guard**: `git cherry`, `git archive`, `git apply --check`, `git config <key>` and `git <command> --help` pass in read-only projects, and `git init` inside `.agent-kit/scratch/` or the temporary folder.
+- **PostToolUse hook on Write, Edit and Bash** (was Write only): the stray-script reminder also covers scripts written through Bash when Claude Code reports the changed files (2.1.269 or later, best effort). It checks knowledge entries as they are written, and records direct script runs in `.agent-kit/usage.jsonl` for `agent-kit usage`.
+- **`qa status`** counts the ✅ rows of merged changes by kind (browser, database, test, other, unchanged), shows `re-check` when the scenario changed since, and lists only what needs attention.
+- **`knowledge check`** suggests the valid type for common mistakes (`fact` → `concept`, `convention` → `rule`).
+- PostgreSQL and PGlite data folders in scratch are skipped when searching scripts.
+
 ## 0.16.1 — 2026-11-13
 - **Configuration reference complete**: the `agent-kit.json` page now lists `qa.forbiddenHosts`, `qa.devUrl`, `db.targets` and `db.migrationsDir` (added in 0.15.0 and 0.16.0), and says that `commitConvention` installs the matching commit skill. A new test fails when `init` writes a field the reference doesn't document.
 - The homepage's guardrails card names the browser guard (EN + ES).

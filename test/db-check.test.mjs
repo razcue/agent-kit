@@ -6,6 +6,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import { appliedSql, checkMigration, guardTarget, parseTargets, pgEnv, pickTarget, prodfixNew, runSequence, targetUrl } from "../plugin/scripts/db-check.mjs"
+import { check } from "../plugin/scripts/scripts.mjs"
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url))
 const CLI = join(ROOT, "cli/index.mjs")
@@ -159,4 +160,11 @@ test("database.R8.S1 database.R8.S3 prod-fix is installed only for Supabase proj
   rmSync(join(existing, "supabase"), { recursive: true, force: true })
   cli("upgrade", existing, "--yes")
   assert.ok(!existsSync(join(existing, ".claude/skills/prod-fix")))
+})
+
+test("database.R7.S3 the script registry accepts a new production fix as it is", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ak-prodfix-"))
+  prodfixNew(dir, "a", "2026-11-13")
+  prodfixNew(dir, "b", "2026-11-13")
+  assert.deepEqual(check(dir).errors, [])
 })

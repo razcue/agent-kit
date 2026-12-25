@@ -9,7 +9,7 @@
 //   node knowledge.mjs index [--global]
 //   node knowledge.mjs check [--global]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
-import { basename, join, relative } from "node:path"
+import { basename, join, relative, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 import {
   ENTRY_STATUS,
@@ -22,6 +22,8 @@ import {
 } from "./config.mjs"
 
 const SKIP = new Set(["index.md", "README.md", "log.md"])
+/** Types people write that aren't ours → the one that fits. */
+const TYPE_HINTS = { fact: "concept", business: "concept", note: "concept", convention: "rule", guideline: "rule", policy: "rule", guide: "howto", "how-to": "howto", incident: "reference" }
 
 export function parseFrontmatter(text) {
   if (!text.startsWith("---\n")) return { data: {}, body: text }
@@ -65,28 +67,31 @@ export function scopeRoots({ project = true, global = true } = {}) {
   return roots
 }
 
+function readEntry(path, origin, scope) {
+  const file = basename(path)
+  const { data, body } = parseFrontmatter(readFileSync(path, "utf8"))
+  return {
+    name: data.name || basename(file, ".md"),
+    title: data.title || "",
+    summary: data.summary || "",
+    type: data.type || "",
+    status: data.status || "active",
+    tags: Array.isArray(data.tags) ? data.tags : [],
+    origin,
+    scope,
+    path,
+    file,
+    body,
+  }
+}
+
 export function collect(opts) {
   const entries = []
   for (const root of scopeRoots(opts)) {
     if (!existsSync(root.dir)) continue
     for (const file of readdirSync(root.dir).sort()) {
       if (!file.endsWith(".md") || SKIP.has(file)) continue
-      const path = join(root.dir, file)
-      const text = readFileSync(path, "utf8")
-      const { data, body } = parseFrontmatter(text)
-      entries.push({
-        name: data.name || basename(file, ".md"),
-        title: data.title || "",
-        summary: data.summary || "",
-        type: data.type || "",
-        status: data.status || "active",
-        tags: Array.isArray(data.tags) ? data.tags : [],
-        origin: root.origin,
-        scope: root.scope,
-        path,
-        file,
-        body,
-      })
+      entries.push(readEntry(join(root.dir, file), root.origin, root.scope))
     }
   }
   return entries
@@ -199,6 +204,29 @@ export function related(name, entries = collect()) {
   }
 }
 
+/** What is wrong inside one entry (links and duplicates need the whole base: `check`). Pure. */
+export function entryProblems(e) {
+  const errors = []
+  const warnings = []
+  if (!e.summary) errors.push("missing `summary`")
+  else if (e.summary.length > 160) warnings.push(`summary is ${e.summary.length} chars — sessions show only 160; move detail to the body`)
+  if (!ENTRY_TYPES.includes(e.type)) {
+    const hint = TYPE_HINTS[e.type.toLowerCase()]
+    errors.push(`\`type\` must be one of ${ENTRY_TYPES.join(", ")}${hint ? ` ("${e.type}" → \`${hint}\`)` : ""}`)
+  }
+  if (!ENTRY_STATUS.includes(e.status)) errors.push(`\`status\` must be one of ${ENTRY_STATUS.join(", ")}`)
+  if (e.name !== basename(e.file, ".md")) errors.push("`name` must match the file name")
+  return { errors, warnings }
+}
+
+/** Problems of a project entry that was just written; [] for anything that isn't an existing entry. */
+export function writtenEntryProblems(file, project) {
+  const [base, scope, name, ...rest] = relative(project, file).split(sep)
+  if (base !== KNOWLEDGE_DIR || !PROJECT_SCOPES.includes(scope) || !name?.endsWith(".md") || rest.length || SKIP.has(name) || !existsSync(file)) return []
+  const { errors, warnings } = entryProblems(readEntry(file, "project", scope))
+  return [...errors, ...warnings]
+}
+
 export function check(opts) {
   const entries = collect(opts)
   const errors = []
@@ -206,13 +234,9 @@ export function check(opts) {
   const names = new Map()
   for (const e of entries) {
     const where = relative(process.cwd(), e.path)
-    if (!e.summary) errors.push(`${where}: missing \`summary\``)
-    else if (e.summary.length > 160) warnings.push(`${where}: summary is ${e.summary.length} chars — sessions show only 160; move detail to the body`)
-    if (!ENTRY_TYPES.includes(e.type))
-      errors.push(`${where}: \`type\` must be one of ${ENTRY_TYPES.join(", ")}`)
-    if (!ENTRY_STATUS.includes(e.status))
-      errors.push(`${where}: \`status\` must be one of ${ENTRY_STATUS.join(", ")}`)
-    if (e.name !== basename(e.file, ".md")) errors.push(`${where}: \`name\` must match the file name`)
+    const own = entryProblems(e)
+    errors.push(...own.errors.map((m) => `${where}: ${m}`))
+    warnings.push(...own.warnings.map((m) => `${where}: ${m}`))
     const prev = names.get(e.name)
     if (prev) {
       const msg = `[[${e.name}]] defined twice: ${relative(process.cwd(), prev.path)} and ${where}`

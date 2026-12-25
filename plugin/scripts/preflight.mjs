@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
-import { collectChanges, repoFiles, repoRoot } from "./changes.mjs"
+import { baseBranch, collectChanges, fetchAgeDays, repoFiles, repoRoot } from "./changes.mjs"
 import { SCRIPT_EXT, parseHeader } from "./scripts.mjs"
 import { findProjectDir } from "./config.mjs"
 import { projectTestConfig, tddStatus } from "./tdd.mjs"
@@ -23,6 +23,18 @@ const SECRET_PATTERNS = [
   [/\b(SERVICE_ROLE(_KEY)?|SECRET|PASSWORD|API_KEY|PRIVATE_KEY)\w*\s*[=:]\s*["']?(?!your|example|xxx|changeme)[^\s"'$]{16,}/i, "credential assignment"],
 ]
 
+const FETCH_MAX_DAYS = 7
+
+/** Groups of migrations in one folder with the same leading number, when one of them is new. */
+export function duplicateMigrations(files, status) {
+  const groups = new Map()
+  for (const f of files.filter((f) => MIGRATION.test(f))) {
+    const key = f.match(/^(.*\/)?(\d+)[^/]*$/)?.slice(1).join("")
+    if (key) groups.set(key, [...(groups.get(key) ?? []), f])
+  }
+  return [...groups.values()].filter((g) => g.length > 1 && g.some((f) => ["A", "?"].includes(status.get(f))))
+}
+
 /**
  * @param untested changed logic files without a test (only passed in sdd-tdd projects)
  * @param undocumentedScripts changed scripts under scripts/ without @summary/@usage
@@ -30,10 +42,16 @@ const SECRET_PATTERNS = [
  * @param unmerged done changes whose delta specs are not merged into the living specs
  * @param living uncovered / total living-spec scenarios
  * @param lint spec notation errors (`file: message`)
+ * @param sameNumber groups of migrations sharing a number (duplicateMigrations)
+ * @param fetchAge days since the last `git fetch`, or null
  * @param qa QA warnings from qaPreflight (stale checklist, unknown fixtures, migrations without seed/purge changes)
  */
-export function analyze({ status, added, untested = [], undocumentedScripts = [], gaps = [], unmerged = [], living = null, lint = [], qa = null }) {
+export function analyze({ status, added, untested = [], undocumentedScripts = [], gaps = [], unmerged = [], living = null, lint = [], qa = null, sameNumber = [], fetchAge = null }) {
   const report = { violations: [], database: [], configuration: [], dependencies: [], warnings: [] }
+  if (fetchAge > FETCH_MAX_DAYS)
+    report.warnings.push(`the last \`git fetch\` was ${fetchAge} days ago — run it so this compares with the current main branch`)
+  for (const group of sameNumber)
+    report.warnings.push(`migrations with the same number: ${group.map((f) => `\`${f}\``).join(", ")} — rename the new one`)
   for (const file of untested) report.violations.push(`\`${file}\` changed without a test — TDD: write the failing test first`)
   for (const file of undocumentedScripts)
     report.violations.push(`\`${file}\` has no @summary/@usage header — document it (scripts skill)`)
@@ -101,9 +119,10 @@ function main([baseArg]) {
   }
   const { status, added, label } = collectChanges(root, baseArg)
   const cfg = projectTestConfig(root)
+  const files = repoFiles(root)
   const untested =
     cfg.methodology === "sdd-tdd"
-      ? tddStatus({ status, files: repoFiles(root), ignore: cfg.ignore }).untested.map((r) => r.file)
+      ? tddStatus({ status, files, ignore: cfg.ignore }).untested.map((r) => r.file)
       : []
   const undocumentedScripts = [...status]
     .filter(([f, st]) => st !== "D" && /^scripts\//.test(f) && SCRIPT_EXT.test(f) && !/\.(test|spec)\./.test(f))
@@ -116,7 +135,13 @@ function main([baseArg]) {
 
   const project = findProjectDir(root) ?? root
   const work = workGaps(project, testFiles(root))
-  const report = analyze({ status, added, untested, undocumentedScripts, ...work, qa: qaPreflight(project, status) })
+  const report = analyze({
+    status, added, untested, undocumentedScripts,
+    ...work,
+    qa: qaPreflight(project, status),
+    sameNumber: duplicateMigrations(files.filter((f) => status.get(f) !== "D"), status),
+    fetchAge: fetchAgeDays(root, baseBranch(root, baseArg)),
+  })
   console.log(render(report, label))
   return report.violations.length ? 1 : 0
 }

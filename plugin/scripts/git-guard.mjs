@@ -3,17 +3,18 @@
 // Exit 2 blocks the call and shows stderr to Claude. Silent outside agent-kit projects.
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
-import { resolve } from "node:path"
+import { tmpdir } from "node:os"
+import { join, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 import { lint } from "./commit.mjs"
-import { KNOWN, READ_ONLY, READ_ONLY_FORMS } from "./git-rules.mjs"
-import { findProjectDir, hookLog, readProject } from "./config.mjs"
+import { KNOWN, READ_ONLY, READ_ONLY_FORMS, asksHelp } from "./git-rules.mjs"
+import { STATE_DIR, findProjectDir, hookLog, readProject } from "./config.mjs"
 
 
 const ON_BRANCH = new Set(["commit", "merge", "rebase", "cherry-pick", "revert", "am"])
 
 /** Minimal shell tokenizer: splits on whitespace, honours quotes. */
-function tokenize(segment) {
+export function tokenize(segment) {
   return [...segment.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3])
 }
 
@@ -76,6 +77,15 @@ function substitutions(segment) {
 }
 
 const PREFIXES = new Set(["sudo", "command", "exec", "env", "time", "nohup", "nice", "builtin"])
+
+/** Removes what may stand before the real command: `VAR=x`, sudo, env, `timeout 20`… (in place). */
+export function dropPrefixes(t) {
+  for (;;) {
+    if (t.length && (/^\w+=/.test(t[0]) || PREFIXES.has(t[0]))) t.shift()
+    else if (t[0] === "timeout" && t.length > 1) t.splice(0, /^\d/.test(t[1]) ? 2 : 1)
+    else return t
+  }
+}
 const SHELLS = /(^|\/)(ba|z|da|k)?sh$/
 
 /** Every git invocation in a Bash command, with the folder it runs in — also inside
@@ -86,12 +96,7 @@ export function gitCalls(command, cwd, depth = 0) {
   let dir = cwd
   for (const segment of splitSegments(command)) {
     for (const inner of substitutions(segment)) calls.push(...gitCalls(inner, dir, depth + 1))
-    const t = tokenize(segment)
-    for (;;) {
-      if (t.length && (/^\w+=/.test(t[0]) || PREFIXES.has(t[0]))) t.shift()
-      else if (t[0] === "timeout" && t.length > 1) t.splice(0, /^\d/.test(t[1]) ? 2 : 1)
-      else break
-    }
+    const t = dropPrefixes(tokenize(segment))
     if (t[0] === "cd" && t[1]) {
       dir = resolve(dir, t[1])
       continue
@@ -185,11 +190,25 @@ export function expandAlias(call, lookup = configuredAlias, depth = 0) {
   return expandAlias({ ...call, sub: t[0], args: [...t.slice(1), ...call.args] }, lookup, depth + 1)
 }
 
+/** `git init` whose target is certainly inside one of the scratch folders. */
+function initsScratch({ sub, args, dir }, scratch) {
+  if (sub !== "init") return false
+  const paths = []
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "-b" || args[i] === "--initial-branch") i++
+    else if (/^(-q|--quiet|--bare|--initial-branch=.*)$/.test(args[i])) continue
+    else if (args[i].startsWith("-")) return false
+    else paths.push(args[i])
+  }
+  const target = resolve(dir, paths[0] ?? ".")
+  return paths.length < 2 && !/[$`~*]/.test(target) && scratch.some((s) => target.startsWith(s + sep))
+}
+
 export function verdict(call, flow, protectedBranches, branchOf = currentBranch, opts = {}) {
   const { sub, args } = call
   if (call.config?.some((c) => /^alias\./i.test(c)))
     return "Inline git aliases (`-c alias.…`) hide the real command and are blocked. Run the command itself."
-  const readOnly = READ_ONLY.has(sub) || (READ_ONLY_FORMS[sub]?.(args) ?? false)
+  const readOnly = READ_ONLY.has(sub) || (READ_ONLY_FORMS[sub]?.(args) ?? false) || asksHelp(args) || initsScratch(call, opts.scratch ?? [])
   if (readOnly) return null
 
   if (flow === "read-only")
@@ -237,7 +256,8 @@ function main() {
   hookLog("PreToolUse:Bash", command ?? "")
   if (!command || !/git/.test(command)) return 0
   const cwd = input.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd()
-  const project = readProject(findProjectDir(cwd))
+  const projectDir = findProjectDir(cwd)
+  const project = readProject(projectDir)
   if (!project) return 0
 
   const protectedBranches = [...new Set(["main", "master", project.mainBranch].filter(Boolean))]
@@ -248,6 +268,7 @@ function main() {
     const reason = verdict(call, project.gitFlow, protectedBranches, branchOf, {
       commitConvention: project.commitConvention,
       rawCommand: command,
+      scratch: [join(projectDir, STATE_DIR, "scratch"), resolve(tmpdir())],
     })
     if (reason) {
       process.stderr.write(`[agent-kit git-guard] ${reason}\n`)

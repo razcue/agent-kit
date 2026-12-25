@@ -8,6 +8,7 @@ import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { STATE_DIR, findProjectDir } from "./config.mjs"
 import { collect } from "./knowledge.mjs"
+import { USAGE_FILE } from "./script-nudge.mjs"
 import { collectScripts } from "./scripts.mjs"
 import { collectWork } from "./work.mjs"
 
@@ -24,6 +25,24 @@ export function runStats(files) {
     if (code) s.failures++
     s.last = Math.max(s.last, mtime)
     stats.set(label, s)
+  }
+  return stats
+}
+
+/** Direct runs recorded by the PostToolUse hook, added to the stats by script name. */
+export function addDirectRuns(stats, lines, scripts, since) {
+  const names = new Map(scripts.map((s) => [s.rel, s.name]))
+  for (const line of lines) {
+    let run
+    try {
+      run = JSON.parse(line)
+    } catch {
+      continue
+    }
+    const at = Date.parse(run.at)
+    if (!(at > since) || !names.has(run.script)) continue
+    const s = stats.get(names.get(run.script)) ?? { runs: 0, failures: 0, last: 0 }
+    stats.set(names.get(run.script), { ...s, runs: s.runs + 1, last: Math.max(s.last, at) })
   }
   return stats
 }
@@ -47,15 +66,16 @@ export function main(argv) {
         .filter((l) => now - l.mtime < days * DAY)
         .map((l) => ({ ...l, text: readFileSync(l.path, "utf8") }))
     : []
-  const stats = runStats(logs)
+  const scripts = collectScripts(project)
+  const direct = join(project, STATE_DIR, USAGE_FILE)
+  const stats = addDirectRuns(runStats(logs), existsSync(direct) ? readFileSync(direct, "utf8").split("\n") : [], scripts, now - days * DAY)
 
   console.log(`# Usage — last ${days} days\n\n## Runs`)
   if (!stats.size) console.log("- none recorded")
   for (const [label, s] of [...stats].sort((a, b) => b[1].runs - a[1].runs))
     console.log(`- ${label}: ${s.runs} run(s)${s.failures ? `, ${s.failures} failed` : ""}`)
 
-  const scripts = collectScripts(project)
-  const never = scripts.filter((s) => s.origin === "project" && !stats.has(s.name))
+  const never = scripts.filter((s) => s.origin === "project" && !s.path.endsWith(".sql") && !stats.has(s.name))
   console.log("\n## Project scripts not run in this window")
   console.log(never.length ? never.map((s) => `- ${s.name} — ${s.summary}`).join("\n") : "- none")
 

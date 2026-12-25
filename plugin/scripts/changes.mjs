@@ -1,8 +1,8 @@
 // What changed since the base branch: committed + staged + unstaged + untracked.
 // Shared by preflight.mjs and tdd.mjs. Read-only git.
 import { execFileSync } from "node:child_process"
-import { readFileSync, statSync } from "node:fs"
-import { join } from "node:path"
+import { existsSync, readFileSync, statSync } from "node:fs"
+import { join, resolve } from "node:path"
 import { findProjectDir, readProject } from "./config.mjs"
 
 export const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
@@ -47,15 +47,37 @@ export function addedLines(diff) {
 }
 
 /**
+ * What to compare with: the merge base nearest to HEAD among `<base>` and `origin/<base>`.
+ * Merging on the remote leaves the local branch behind; unpushed commits leave origin behind.
+ */
+export function mergeBaseWith(root, base) {
+  const [local, remote] = [base, `origin/${base}`].map((ref) => ({ ref, sha: tryGit(root, ["merge-base", "HEAD", ref]) }))
+  if (!local.sha || !remote.sha) return local.sha ? local : remote.sha ? remote : null
+  const behind = local.sha !== remote.sha && tryGit(root, ["merge-base", "--is-ancestor", local.sha, remote.sha]) !== null
+  return behind ? remote : local
+}
+
+/** Whole days since the last `git fetch`, or null without `origin/<base>` or a recorded fetch. */
+export function fetchAgeDays(root, base, now = Date.now()) {
+  if (!tryGit(root, ["rev-parse", "--verify", "-q", `origin/${base}`])) return null
+  const file = tryGit(root, ["rev-parse", "--git-path", "FETCH_HEAD"])
+  if (!file || !existsSync(resolve(root, file))) return null
+  return Math.max(0, Math.floor((now - statSync(resolve(root, file)).mtimeMs) / 86_400_000))
+}
+
+/** The branch to compare with: the argument, else the project's main branch. */
+export const baseBranch = (root, baseArg) => baseArg || readProject(findProjectDir(root))?.mainBranch || "main"
+
+/**
  * @returns {{ status: Map<string,string>, added: Map<string,{line:number,text:string}[]>, label: string }}
  * status: A/M/D from git, "?" for untracked.
  */
 export function collectChanges(root, baseArg) {
-  const base = baseArg || readProject(findProjectDir(root))?.mainBranch || "main"
+  const base = baseBranch(root, baseArg)
   // No commits yet → compare against git's empty tree.
   const head = tryGit(root, ["rev-parse", "--verify", "-q", "HEAD"]) ? "HEAD" : EMPTY_TREE
-  const mergeBase =
-    tryGit(root, ["merge-base", "HEAD", base]) ?? tryGit(root, ["merge-base", "HEAD", `origin/${base}`]) ?? head
+  const from = mergeBaseWith(root, base)
+  const mergeBase = from?.sha ?? head
 
   const status = new Map()
   for (const row of git(root, ["diff", "--name-status", "--no-renames", mergeBase]).split("\n").filter(Boolean)) {
@@ -76,7 +98,7 @@ export function collectChanges(root, baseArg) {
       ? "HEAD (uncommitted only)"
       : mergeBase === EMPTY_TREE
         ? "empty repository"
-        : `${base} @ ${mergeBase.slice(0, 8)}`
+        : `${from.ref} @ ${mergeBase.slice(0, 8)} (${tryGit(root, ["show", "-s", "--format=%cs", mergeBase])})`
   return { status, added, label }
 }
 

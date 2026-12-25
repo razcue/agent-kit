@@ -1,5 +1,5 @@
 {
-  "description": "agent-kit: session context + resume, git-flow guard, production browser guard, stray-script reminder, end-of-turn checkpoint",
+  "description": "agent-kit: session context + resume, git-flow guard, production browser guard, stray-script and knowledge reminders, end-of-turn checkpoint",
   "hooks": {
     "SessionStart": [
       {
@@ -36,7 +36,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Write",
+        "matcher": "Write|Edit|Bash",
         "hooks": [
           {
             "type": "command",

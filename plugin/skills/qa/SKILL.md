@@ -8,7 +8,7 @@ description: Run QA in the browser against the living-spec checklist — asks fi
 Scripts folder: in the session context (`qa.mjs`). Questions to the user: click options (AskUserQuestion), at most 4 per round, recommended option first.
 
 ## 1. Before the browser opens
-- `node <scripts>/qa.mjs sync` (checklist current), then `qa.mjs status`: what is `never run`, `re-check` or `fail`.
+- `node <scripts>/qa.mjs sync` (checklist current), then `qa.mjs status`: what is `never run`, `re-check` or `fail`. `checked (browser)` has evidence from a merged change; `checked (database)` or `(other)` may never have been seen on screen.
 - Ask in **one round** (before any browser tool call):
   1. **Record the run as a GIF?** — "Only failures (Recommended)" · "Whole run" · "No recording".
   2. **Which scenarios?** — "Changed / re-check / never run (Recommended)" · "A capability" · "Everything".

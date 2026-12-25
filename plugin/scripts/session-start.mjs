@@ -19,21 +19,21 @@ const clip = (text, n = 160) => (text.length > n ? `${text.slice(0, n - 1)}…` 
 
 /**
  * Renders the session context within `limit` characters. When too long it collapses,
- * in order: global knowledge groups (largest first), the scripts list, project
- * groups (largest first) — collapsed parts keep a count and point to `find`.
+ * in order: global knowledge groups to a count (largest first), the scripts list,
+ * project groups to entry names (largest first), then to a count, `business` last.
  */
 export function renderContext({ head, groups, scriptsHead, scripts }, limit = CONTEXT_LIMIT) {
-  const open = new Set(groups.map((g) => g.key))
+  const shown = new Map(groups.map((g) => [g.key, "summaries"]))
   let scriptsOpen = true
   const render = () =>
     [
       ...head,
       ...(groups.length ? [] : ["_(no entries yet)_"]),
-      ...groups.flatMap((g) =>
-        open.has(g.key)
-          ? [`### ${g.key}`, ...g.items.map((e) => `- ${e.name} — ${clip(e.summary)}`)]
-          : [`### ${g.key} — ${g.items.length} entries (use find)`],
-      ),
+      ...groups.flatMap((g) => {
+        if (shown.get(g.key) === "summaries") return [`### ${g.key}`, ...g.items.map((e) => `- ${e.name} — ${clip(e.summary)}`)]
+        if (shown.get(g.key) === "names") return [`### ${g.key} — ${g.items.length} entries, names only`, g.items.map((e) => e.name).join(", ")]
+        return [`### ${g.key} — ${g.items.length} entries (use find)`]
+      }),
       "",
       ...scriptsHead,
       ...(scripts.length === 0
@@ -43,10 +43,13 @@ export function renderContext({ head, groups, scriptsHead, scripts }, limit = CO
           : [`- ${scripts.length} scripts (use find)`]),
     ].join("\n")
   const bySize = (list) => [...list].sort((a, b) => b.items.length - a.items.length)
+  const own = bySize(groups.filter((g) => g.origin !== "global"))
+  const isBusiness = (g) => g.key === "project/business"
   const steps = [
-    ...bySize(groups.filter((g) => g.origin === "global")).map((g) => () => open.delete(g.key)),
+    ...bySize(groups.filter((g) => g.origin === "global")).map((g) => () => shown.set(g.key, "count")),
     () => (scriptsOpen = false),
-    ...bySize(groups.filter((g) => g.origin !== "global")).map((g) => () => open.delete(g.key)),
+    ...own.map((g) => () => shown.set(g.key, "names")),
+    ...[...own.filter((g) => !isBusiness(g)), ...own.filter(isBusiness)].map((g) => () => shown.set(g.key, "count")),
   ]
   let text = render()
   for (const step of steps) {
@@ -209,7 +212,7 @@ function main() {
     if (!groups.has(key)) groups.set(key, { key, origin: e.origin, items: [] })
     groups.get(key).items.push(e)
   }
-  const scripts = collectScripts(dir).filter((s) => s.origin !== "library" || s.documented)
+  const scripts = collectScripts(dir, { scratch: false }).filter((s) => s.origin !== "library" || s.documented)
   const text = renderContext({
     head: out,
     groups: [...groups.values()],

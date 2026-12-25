@@ -5,14 +5,14 @@
 //
 //   node qa.mjs sync [--check]   regenerate work/qa/checklist.md + checklist.html (--check: exit 1 if stale)
 //   node qa.mjs run              start work/qa/runs/<today>.md with every scenario unticked
-//   node qa.mjs status           latest result per scenario (pass / fail / blocked / n/a / re-check / never run)
+//   node qa.mjs status           latest result per scenario, from the runs and the ✅ rows of merged changes
 //   node qa.mjs gaps             scenarios without a fixture; fixtures naming unknown scenarios (exit 1)
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { basename, join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { findProjectDir, readProject } from "./config.mjs"
-import { livingSpecs, parseSpec } from "./specs.mjs"
+import { listChanges, livingSpecs, parseDelta, parseSpec, scenarioChecks } from "./specs.mjs"
 
 export const RESULTS = ["pass", "fail", "blocked", "n/a"]
 export const QA_DIR = "work/qa"
@@ -127,13 +127,45 @@ export function parseRun(text) {
   return { rows }
 }
 
-/** Latest recorded result per item across runs (sorted by file name = date). */
-export function qaStatus(items, runs) {
+/** What a ✅ row's evidence says was checked: browser, database, test, unchanged, other. */
+export function evidenceKind(text) {
+  if (/^\W*(unchanged|same as|no change)/i.test(text)) return "unchanged"
+  if (/\bbrowser\b|\bchrome\b|\bQA dev\b/i.test(text)) return "browser"
+  if (/\b(pglite|psql|sql|database)\b/i.test(text)) return "database"
+  if (/\.(test|spec)\.|\btests?\b|\bvitest\b/i.test(text)) return "test"
+  return "other"
+}
+
+/** Scenario → its latest real check (or, failing that, "unchanged") in the merged changes. */
+function latestChecks(changes) {
+  const out = new Map()
+  for (const c of changes.filter((c) => c.merged).sort((a, b) => a.merged.localeCompare(b.merged) || a.id.localeCompare(b.id))) {
+    const hashes = new Map(
+      c.deltas.flatMap((d) => {
+        const { added, modified } = parseDelta(d.text)
+        return [...added, ...modified].flatMap((r) => r.scenarios.map((s) => [s.id, scenarioHash(`${r.sentence}\n${s.text}`)]))
+      }),
+    )
+    for (const [id, note] of scenarioChecks(c.tasksText)) {
+      const kind = evidenceKind(note)
+      if (kind === "unchanged" && out.has(id)) continue
+      out.set(id, { state: kind === "unchanged" ? kind : `checked (${kind})`, date: c.merged, hash: hashes.get(id), run: `change ${c.id}`, note })
+    }
+  }
+  return out
+}
+
+/** Latest recorded result per item: QA runs (file name = date) and ✅ rows of merged changes. */
+export function qaStatus(items, runs, changes = []) {
+  const checks = latestChecks(changes)
   const latest = new Map()
   for (const run of [...runs].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })))
     for (const r of parseRun(run.text).rows) if (RESULTS.includes(r.result)) latest.set(r.id, { ...r, run: run.name })
   return items.map((i) => {
     const l = latest.get(i.id)
+    const c = checks.get(i.id)
+    if (c && (!l || (c.state !== "unchanged" && c.date > l.run.slice(0, 10))))
+      return { id: i.id, state: c.hash && c.hash !== i.hash ? "re-check" : c.state, run: c.run, note: c.note }
     if (!l) return { id: i.id, state: "never run", run: null, note: "" }
     return { id: i.id, state: l.hash && l.hash !== i.hash ? "re-check" : l.result, run: l.run, note: l.note }
   })
@@ -300,10 +332,10 @@ export function main(argv) {
     return 0
   }
   if (cmd === "status") {
-    const st = qaStatus(items, readRuns(project))
+    const st = qaStatus(items, readRuns(project), listChanges(project))
     const counts = {}
     for (const s of st) counts[s.state] = (counts[s.state] ?? 0) + 1
-    for (const s of st) if (s.state !== "pass") console.log(`${s.state.padEnd(9)} ${s.id}${s.run ? ` (${s.run}${s.note ? `: ${s.note}` : ""})` : ""}`)
+    for (const s of st) if (!/^(pass|checked|unchanged)/.test(s.state)) console.log(`${s.state.padEnd(9)} ${s.id}${s.run ? ` (${s.run}${s.note ? `: ${s.note}` : ""})` : ""}`)
     console.log(`${st.length} scenario(s): ${Object.entries(counts).map(([k, n]) => `${k} ${n}`).join(", ") || "none"}`)
     return 0
   }

@@ -193,3 +193,40 @@ test("qa.R10.S2 a project set up before QA (no `qa` in agent-kit.json) has QA of
   assert.equal(qaConfig(dir).testData, false)
   assert.deepEqual(qaPreflight(dir, new Map([["supabase/migrations/x.sql", "A"]])), { outOfSync: false, unknown: [], migrationsWithoutSeed: [] })
 })
+
+const RUN = (items, id, result) => `| Scenario | Hash | Result | Note |\n|---|---|---|---|\n| ${id} | ${items.find((i) => i.id === id).hash} | ${result} | |\n`
+const CHANGE = (merged, rows, extra = {}) => ({ id: "003-x", merged, deltas: [], tasksText: rows.map(([id, ev]) => `| ${id} | ${ev} | ✅ |`).join("\n"), ...extra })
+const stateOf = (st, id) => st.find((s) => s.id === id)
+
+test("qa.R6.S2 a ✅ row of a merged change counts as a check, by kind", () => {
+  const items = checklistItems(LIVING, [])
+  const st = qaStatus(items, [], [CHANGE("2026-10-05", [["auth.R1.S1", "browser on dev"], ["auth.R1.S2", "PGlite 003-verify: ok"], ["billing.R1.S1", "`test/x.test.ts`"]])])
+  assert.equal(stateOf(st, "auth.R1.S1").state, "checked (browser)")
+  assert.equal(stateOf(st, "auth.R1.S1").run, "change 003-x")
+  assert.equal(stateOf(st, "auth.R1.S2").state, "checked (database)")
+  assert.equal(stateOf(st, "billing.R1.S1").state, "checked (test)")
+  assert.equal(stateOf(qaStatus(items, [], [CHANGE(undefined, [["auth.R1.S1", "browser"]])]), "auth.R1.S1").state, "never run", "not merged yet")
+})
+
+test("qa.R6.S3 the later of a run and a check counts", () => {
+  const items = checklistItems(LIVING, [])
+  const runs = [{ name: "2026-10-05.md", text: RUN(items, "auth.R1.S1", "fail") }]
+  assert.equal(stateOf(qaStatus(items, runs, [CHANGE("2026-10-06", [["auth.R1.S1", "browser: fixed"]])]), "auth.R1.S1").state, "checked (browser)")
+  assert.equal(stateOf(qaStatus(items, runs, [CHANGE("2026-10-04", [["auth.R1.S1", "browser: ok"]])]), "auth.R1.S1").state, "fail")
+})
+
+test("qa.R6.S4 \"unchanged\" only fills in for a scenario without a real check", () => {
+  const items = checklistItems(LIVING, [])
+  const later = CHANGE("2026-10-09", [["auth.R1.S1", "unchanged"], ["auth.R1.S2", "unchanged (SQL not touched)"]], { id: "004-y" })
+  const st = qaStatus(items, [], [CHANGE("2026-10-05", [["auth.R1.S1", "browser"]]), later])
+  assert.equal(stateOf(st, "auth.R1.S1").state, "checked (browser)")
+  assert.equal(stateOf(st, "auth.R1.S2").state, "unchanged")
+})
+
+test("qa.R6.S1 a check of an older text shows re-check", () => {
+  const items = checklistItems(LIVING, [])
+  const delta = `# Delta — auth\n\n## MODIFIED Requirements\n\n${AUTH.slice(AUTH.indexOf("### auth.R1")).replace(/- Then /, "- Then (before) ")}`
+  const st = qaStatus(items, [], [CHANGE("2026-10-05", [["auth.R1.S1", "browser"], ["billing.R1.S1", "browser"]], { deltas: [{ cap: "auth", text: delta }] })])
+  assert.equal(stateOf(st, "auth.R1.S1").state, "re-check")
+  assert.equal(stateOf(st, "billing.R1.S1").state, "checked (browser)")
+})
