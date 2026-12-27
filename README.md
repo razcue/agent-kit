@@ -231,7 +231,8 @@ agent-kit hook appends one line (event, path or command) when it runs.
   behind; the weekly routine in [`scripts/evolve/ROUTINE.md`](scripts/evolve/ROUTINE.md)
   adds web research on new skills, harnesses and workflows and writes proposals.
 - **Back to projects**: accepted proposals ship as a release; projects get the plugin
-  part with `/plugin marketplace update agent-kit` and the project files (stack skills,
+  part with `claude plugin marketplace update agent-kit` and
+  `claude plugin update agent-kit@agent-kit --scope project`, and the project files (stack skills,
   managed blocks, new questions) with `npx @razcue/agent-kit upgrade`.
 
 ## Develop the kit

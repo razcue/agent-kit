@@ -139,6 +139,25 @@ export function usesSupabase(cfg, dir) {
   return ["dependencies", "devDependencies"].some((k) => pkg[k]?.["@supabase/supabase-js"] || pkg[k]?.supabase)
 }
 
+/** Files the kit writes in its own format, whichever skills are installed. */
+const PRETTIER_IGNORED = [PROJECT_FILE, ".knowledge/index.md", ".knowledge/**/index.md", ".knowledge/log.md", "work/README.md", "work/qa/", "scripts/README.md"]
+
+/** Whether the project formats with Prettier: it has a .prettierignore or the dependency. */
+export function usesPrettier(dir) {
+  if (existsSync(join(dir, ".prettierignore"))) return true
+  const pkg = readJson(join(dir, "package.json")) ?? {}
+  return ["dependencies", "devDependencies"].some((k) => pkg[k]?.prettier)
+}
+
+/** .prettierignore plus the entries it lacks; one inside a folder that is already ignored isn't added. */
+export function withPrettierIgnore(text, entries) {
+  const norm = (l) => l.trim().replace(/^\//, "").replace(/\/(\*\*?)?$/, "")
+  const have = text.split("\n").map(norm).filter((l) => l && !l.startsWith("#"))
+  const missing = entries.filter((e) => !have.some((h) => norm(e) === h || norm(e).startsWith(`${h}/`)))
+  if (!missing.length) return text
+  return `${text.replace(/\s*$/, "")}${text.trim() ? "\n" : ""}${missing.join("\n")}\n`
+}
+
 const MAIN_NAMES = ["main", "master", "trunk", "production", "prod"]
 
 /** Pure: the main (production) branch from what git reports; `sure` = no need to ask. */
@@ -197,6 +216,7 @@ export function mergeSettings(current, gitFlow, marketplace) {
 export function agentsBlock(cfg) {
   return [
     BLOCK_START,
+    "",
     "## Agent setup (agent-kit)",
     "",
     "<!-- Managed by `npx @razcue/agent-kit init` — change agent-kit.json answers by re-running it. -->",
@@ -609,6 +629,14 @@ export async function init(target, flags) {
     const missing = [".knowledge/local/", `${STATE_DIR}/`].filter((l) => !gitignore.split("\n").includes(l))
     if (missing.length)
       w.write(".gitignore", `${gitignore.replace(/\s*$/, "")}${gitignore ? "\n" : ""}${missing.join("\n")}\n`)
+
+    if (usesPrettier(dir)) {
+      const ignorePath = join(dir, ".prettierignore")
+      const current = existsSync(ignorePath) ? readFileSync(ignorePath, "utf8") : ""
+      const skills = [stackSkill, ...SUPABASE_SKILLS, ...Object.values(COMMIT_SKILLS)].filter((s) => s && existsSync(join(dir, ".claude/skills", s)))
+      const next = withPrettierIgnore(current, [...PRETTIER_IGNORED, ...skills.map((s) => `.claude/skills/${s}/`)])
+      if (next !== current) w.write(".prettierignore", next)
+    }
 
     process.env.CLAUDE_PROJECT_DIR = dir
     for (const f of writeIndexes({ project: true, global: false })) w.log.push(`index   ${relative(dir, f)}`)
