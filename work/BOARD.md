@@ -6,6 +6,7 @@
 |---|---|---|---|
 | [feature 001-no-ai-assistant](features/001-no-ai-assistant.md) — Turn off Docus's AI assistant on the Vercel deployment | done | 4/4 | — |
 | [feature 002-config-reference-fields](features/002-config-reference-fields.md) — Configuration reference lists every agent-kit.json field | done | 2/2 | — |
+| [feature 019-links-and-docs-site](features/019-links-and-docs-site.md) — Issues found installing the kit in the portfolio | done | 4/4 | — |
 | [change 001-living-specs](changes/001-living-specs) — Living specs and standard notation (EARS + BDD/ATDD + ZOMBIES) | done | 15/15 | — |
 | [change 002-qa-artifacts](changes/002-qa-artifacts) — QA dimension: living checklist and test data | done | 10/10 | — |
 | [change 003-docs-website](changes/003-docs-website) — Documentation website on Docus (full docs, i18n) | done | 8/8 | — |
@@ -23,3 +24,4 @@
 | [change 015-knowledge-recall](changes/015-knowledge-recall) — Knowledge that arrives when it's needed | done | 3/3 | — |
 | [change 016-corrections-to-checks](changes/016-corrections-to-checks) — Corrections become checks | done | 4/4 | — |
 | [change 017-split-shared-files](changes/017-split-shared-files) — Split a shared file and check a partial commit | done | 5/5 | — |
+| [change 018-enforce-tests](changes/018-enforce-tests) — Preflight enforces tests | done | 5/5 | — |

@@ -66,7 +66,7 @@ onMounted(() => {
         </div>
       </div>
     </div>
-    <p v-if="source" class="mt-4 text-xs text-dimmed">
+    <p v-if="source" class="mt-4 text-xs text-muted">
       {{ source }}
     </p>
   </div>

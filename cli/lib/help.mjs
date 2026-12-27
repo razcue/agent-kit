@@ -25,7 +25,7 @@ export const HELP = `agent-kit — minimal agent-driven development kit for Clau
   agent-kit db <targets|migration|run|applied|prodfix|lab> ...   database checks on the chosen targets, missing-migrations SQL, production-fix scaffold
       lab build | test [words…] | migration <file> | diff <file> | gc   the same project on a disposable PGlite database
   agent-kit release <plan|record|mark|order|message> ...   what production has, the ordered steps still missing, facts for a PR message
-  agent-kit preflight [base]   pre-merge checklist (exit 1 = block)
+  agent-kit preflight [base] [--no-lab]   pre-merge checklist (exit 1 = block); runs the database tests when a migration changed
   agent-kit context [dir] [--budget N]   tokens loaded every session + invisible skills
   agent-kit usage [--days N]   usage signals for a retro
   agent-kit commit draft [--staged] | check "<message>"   Conventional Commit helpers

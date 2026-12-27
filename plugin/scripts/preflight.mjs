@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Pre-merge checklist from the diff between the merge base and the working
 // tree (committed + staged + unstaged + untracked). Read-only git.
+// The tests are checked on the uncommitted work only (test-gate.mjs).
 //
-//   node preflight.mjs [base-branch]      exit 1 when a violation is found
+//   node preflight.mjs [base-branch] [--no-lab]   exit 1 when a violation is found; --no-lab: don't run the database tests
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { pathToFileURL } from "node:url"
@@ -14,6 +15,7 @@ import { testFiles, workGaps } from "./work.mjs"
 import { emptyTypecheck } from "./partial.mjs"
 import { checkRules, loadRules } from "./rules.mjs"
 import { qaPreflight } from "./qa.mjs"
+import { testGate } from "./test-gate.mjs"
 
 export { addedLines } from "./changes.mjs"
 
@@ -49,15 +51,18 @@ export function duplicateMigrations(files, status) {
  * @param rules warnings and violations of the project's own rules (rules.mjs)
  * @param typechecks why a package's typecheck script looks at no files
  * @param qa QA warnings from qaPreflight (stale checklist, unknown fixtures, migrations without seed/purge changes)
+ * @param gate tests owed by the uncommitted work (test-gate.mjs)
  */
-export function analyze({ status, added, untested = [], undocumentedScripts = [], gaps = [], unmerged = [], living = null, lint = [], qa = null, sameNumber = [], fetchAge = null, rules = null, typechecks = [] }) {
+export function analyze({ status, added, untested = [], undocumentedScripts = [], gaps = [], unmerged = [], living = null, lint = [], qa = null, sameNumber = [], fetchAge = null, rules = null, typechecks = [], gate = null }) {
   const report = { violations: [], database: [], configuration: [], dependencies: [], warnings: [] }
   if (fetchAge > FETCH_MAX_DAYS)
     report.warnings.push(`the last \`git fetch\` was ${fetchAge} days ago — run it so this compares with the current main branch`)
   for (const group of sameNumber)
     report.warnings.push(`migrations with the same number: ${group.map((f) => `\`${f}\``).join(", ")} — rename the new one`)
   report.warnings.push(...typechecks)
-  report.violations.push(...(rules?.violations ?? []))
+  report.violations.push(...(gate?.violations ?? []), ...(rules?.violations ?? []))
+  report.warnings.push(...(gate?.warnings ?? []))
+  report.database.push(...(gate?.notes ?? []))
   report.warnings.push(...(rules?.warnings ?? []))
   for (const file of untested) report.violations.push(`\`${file}\` changed without a test — TDD: write the failing test first`)
   for (const file of undocumentedScripts)
@@ -118,7 +123,8 @@ export function render(report, base) {
   return out.join("\n")
 }
 
-function main([baseArg]) {
+function main(argv) {
+  const [baseArg] = argv.filter((a) => !a.startsWith("--"))
   const root = repoRoot()
   if (!root) {
     console.error("preflight: not a git repository")
@@ -144,6 +150,7 @@ function main([baseArg]) {
   const work = workGaps(project, testFiles(root))
   const report = analyze({
     status, added, untested, undocumentedScripts,
+    gate: testGate(root, project, { lab: !argv.includes("--no-lab") }),
     ...work,
     qa: qaPreflight(project, status),
     sameNumber: duplicateMigrations(files.filter((f) => status.get(f) !== "D"), status),

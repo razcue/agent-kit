@@ -6,8 +6,9 @@
   --rz-bg: #ffffff;
   --rz-surface: #f8fafc;
   --rz-text: #1e293b;
-  --rz-text-secondary: #64748b;
-  --rz-accent: #0ea5e9;
+  --rz-text-secondary: #526075;
+  /* The portfolio's sky, two steps darker: its #0ea5e9 is only 2.8:1 on white, and text needs 4.5:1. */
+  --rz-accent: #0369a1;
 
   --ui-primary: var(--rz-accent);
   --ui-bg: var(--rz-bg);
@@ -18,7 +19,7 @@
   --ui-text: var(--rz-text);
   --ui-text-toned: #334155;
   --ui-text-muted: var(--rz-text-secondary);
-  --ui-text-dimmed: #94a3b8;
+  --ui-text-dimmed: #64748b;
   --ui-text-inverted: #ffffff;
   --ui-border: #e2e8f0;
   --ui-border-muted: #eef2f7;
@@ -41,7 +42,7 @@
   --ui-text: #ccd6f6;
   --ui-text-toned: #a8b2d1;
   --ui-text-muted: var(--rz-text-secondary);
-  --ui-text-dimmed: #5d6b8a;
+  --ui-text-dimmed: #8290b0;
   /* Text on the mint accent (solid buttons) stays navy for contrast. */
   --ui-text-inverted: #0a192f;
   --ui-border: #1d3461;

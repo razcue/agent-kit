@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // @name: site-base
-// @summary: After `nuxt generate` for GitHub Pages: adds the base path (/agent-kit/) to the absolute same-origin URLs Docus writes without it (llms.txt, llms-full.txt, sitemap.md, canonical links) and to its hard-coded favicon link — Docus 5.14 doesn't support a base path there yet.
+// @summary: After `nuxt generate` for GitHub Pages: adds the base path (/agent-kit/) to the absolute same-origin URLs Docus writes without it (llms.txt, llms-full.txt, sitemap.md, canonical links) and to its hard-coded favicon link, removes it where it is written twice (social images) and adds the root page — Docus 5.14 doesn't support a base path there yet.
 // @usage: node scripts/release/site-base.mjs <output dir> [--origin https://razcue.github.io] [--base /agent-kit/]
 // @tags: [release, site]
 // @test: site-base.test.mjs
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
 import { join, relative } from "node:path"
 import { pathToFileURL } from "node:url"
 
@@ -17,6 +17,8 @@ export function rewrite(file, text, origin, base) {
   if (!/\.(txt|md|html)$/.test(file)) return text
   // Nothing lives at the origin root on a project site: every same-origin URL needs the base.
   let next = text.replace(new RegExp(`${esc(origin)}/(?!${esc(b.slice(1))})`, "g"), `${origin}${b}`)
+  // Social images get the base twice: once from the image module, once from the site's URL.
+  next = next.replaceAll(`${origin}${b}${b.slice(1)}_og/`, `${origin}${b}_og/`)
   if (/\.html$/.test(file)) next = next.replaceAll('href="/favicon.ico"', `href="${b}favicon.ico"`)
   return next
 }
@@ -30,7 +32,7 @@ export function pickLocale(languages, locales = ["en", "es"], fallback = "en") {
   return fallback
 }
 
-/** The root index.html for a project site: a no-JS redirect to English, upgraded to the browser's language. */
+/** The root index.html for a project site (pages have no trailing slash: GitHub Pages answers /en/ with a 404): a no-JS redirect to English, upgraded to the browser's language. */
 export function rootPage(base, origin) {
   const b = base.replace(/^\/?/, "/").replace(/\/?$/, "/")
   return `<!doctype html>
@@ -38,14 +40,14 @@ export function rootPage(base, origin) {
 <head>
 <meta charset="utf-8">
 <title>agent-kit</title>
-<meta http-equiv="refresh" content="0; url=${b}en/">
-<link rel="canonical" href="${origin}${b}en/">
+<meta http-equiv="refresh" content="0; url=${b}en">
+<link rel="canonical" href="${origin}${b}en">
 <script>
 ${pickLocale.toString()}
-location.replace(${JSON.stringify(b)} + pickLocale(navigator.languages || [navigator.language || ""]) + "/")
+location.replace(${JSON.stringify(b)} + pickLocale(navigator.languages || [navigator.language || ""]))
 </script>
 </head>
-<body><p><a href="${b}en/">agent-kit documentation</a> · <a href="${b}es/">documentación en español</a></p></body>
+<body><p><a href="${b}en">agent-kit documentation</a> · <a href="${b}es">documentación en español</a></p></body>
 </html>
 `
 }
@@ -59,12 +61,21 @@ export function fixBasePath(outDir, origin, base) {
     writeFileSync(join(outDir, "index.html"), rootPage(base, origin))
     changed.push("index.html")
   }
+  // /en/ was the address the root sent visitors to: keep it working next to /en.
+  if (base !== "/")
+    for (const locale of ["en", "es"]) {
+      const [page, index] = [join(outDir, `${locale}.html`), join(outDir, locale, "index.html")]
+      if (!existsSync(page) || existsSync(index)) continue
+      mkdirSync(join(outDir, locale), { recursive: true })
+      copyFileSync(page, index)
+      changed.push(join(locale, "index.html"))
+    }
   for (const path of walk(outDir).filter((p) => /\.(txt|md|html)$/.test(p))) {
     const text = readFileSync(path, "utf8")
     const next = rewrite(path, text, origin, base)
     if (next !== text) {
       writeFileSync(path, next)
-      changed.push(relative(outDir, path))
+      if (!changed.includes(relative(outDir, path))) changed.push(relative(outDir, path))
     }
   }
   return changed

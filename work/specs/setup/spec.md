@@ -62,3 +62,26 @@ When `init` or `upgrade` rewrites `agent-kit.json`, the CLI shall keep every fie
 - Given `agent-kit.json` with `"testCommand": "node --test"` and `"contextBudget": 6000`
 - When `agent-kit upgrade --yes` runs
 - Then both fields are still there with the same values
+
+### setup.R4 — CLAUDE.md and AGENTS.md are two files
+When `init` or `upgrade` finds that one of `CLAUDE.md` and `AGENTS.md` is a link to the other, the CLI shall replace the link so that `AGENTS.md` holds the rules and `CLAUDE.md` is a real file with `@AGENTS.md`, and `AGENTS.md` never imports itself.
+
+#### setup.R4.S1 — CLAUDE.md links to AGENTS.md @simple
+- Given `AGENTS.md` with the project's rules and `CLAUDE.md` as a symlink to it
+- When `agent-kit init` runs, twice
+- Then `CLAUDE.md` is a real file with `@AGENTS.md`, `AGENTS.md` keeps its rules plus the kit's block, and the second run changes nothing
+
+#### setup.R4.S2 — AGENTS.md links to CLAUDE.md @boundary
+- Given `CLAUDE.md` with the project's rules and `AGENTS.md` as a symlink to it
+- When `agent-kit init` runs
+- Then the rules are in a real `AGENTS.md`, `CLAUDE.md` only imports it, and the old `CLAUDE.md` is in the backup
+
+#### setup.R4.S3 — Import left by 0.18.1 @exception
+- Given `CLAUDE.md` as a symlink to an `AGENTS.md` that ends with `@AGENTS.md`
+- When `doctor` and then `init` run
+- Then `doctor` reports `CLAUDE.md`, and `init` removes that line from `AGENTS.md`
+
+#### setup.R4.S4 — The linked file doesn't exist yet @zero
+- Given `CLAUDE.md` as a symlink to an `AGENTS.md` that doesn't exist
+- When `agent-kit init` runs
+- Then both are created as real files

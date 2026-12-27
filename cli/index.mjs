@@ -24,7 +24,7 @@ import { main as specsMain } from "../plugin/scripts/specs.mjs"
 import { main as qaMain, syncQa } from "../plugin/scripts/qa.mjs"
 import { main as dbMain } from "../plugin/scripts/db-check.mjs"
 import { main as releaseMain } from "../plugin/scripts/release.mjs"
-import { KIT_VERSION, QUESTIONS, STACK_SKILLS, init } from "./lib/init.mjs"
+import { KIT_VERSION, QUESTIONS, STACK_SKILLS, init, linkedAgentsFile } from "./lib/init.mjs"
 import { propose } from "./lib/propose.mjs"
 import { uninstall } from "./lib/uninstall.mjs"
 import { upgrade } from "./lib/upgrade.mjs"
@@ -98,7 +98,7 @@ async function doctor(target, flags = {}) {
   ok(agents.includes("<!-- agent-kit:start -->"), "AGENTS.md has the agent-kit block", "re-run init")
   ok(agents.split("\n").length <= 300, `AGENTS.md is short (${agents.split("\n").length} lines ≤ 300)`, "move details to .knowledge/")
   const claude = existsSync(join(dir, "CLAUDE.md")) ? readFileSync(join(dir, "CLAUDE.md"), "utf8") : ""
-  ok(claude.includes("@AGENTS.md"), "CLAUDE.md imports @AGENTS.md", "re-run init")
+  ok(claude.includes("@AGENTS.md") && !linkedAgentsFile(dir), "CLAUDE.md is a file that imports @AGENTS.md", "re-run init")
   const settings = readJson(join(dir, ".claude", "settings.json"))
   ok(settings?.enabledPlugins?.["agent-kit@agent-kit"] === true, "plugin enabled in .claude/settings.json", "re-run init")
   ok(

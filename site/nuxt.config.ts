@@ -14,6 +14,16 @@ export default defineNuxtConfig({
   // Vercel they always do (VERCEL_OIDC_TOKEN). Not wanted: it needs a paid AI Gateway and sends
   // visitors' questions to an AI provider. The docs stay readable by agents through MCP and llms.txt.
   docus: { assistant: { enabled: false } },
+  // Nuxt UI's default code colours are as low as 2.2:1 on the light background; these pass 4.5:1.
+  content: {
+    build: {
+      markdown: {
+        highlight: {
+          theme: { light: "github-light-high-contrast", default: "github-light-high-contrast", dark: "github-dark-high-contrast" },
+        },
+      },
+    },
+  },
   // Docus's MCP server (/mcp) — served by the Vercel deployment; the static build has none.
   mcp: { name: "agent-kit-docs" },
   // llms.txt / llms-full.txt: the English pages only, each once (the Spanish ones mirror them).

@@ -21,6 +21,14 @@ describe("site-base", () => {
       `<link rel="canonical" href="${o}/agent-kit/es/cli"><meta property="og:url" content="${o}/agent-kit/es/cli"><a href="https://github.com/x">`,
     )
   })
+  it("website.R1.S4 social images written with the base path twice get it once", () => {
+    const meta = (url) => `<meta property="og:image" content="${url}"><meta name="twitter:image" content="${url}">`
+    const fixed = rewrite("en.html", meta(`${o}/agent-kit/agent-kit/_og/s/o_1.png`), o, "/agent-kit/")
+    assert.equal(fixed, meta(`${o}/agent-kit/_og/s/o_1.png`))
+    assert.equal(rewrite("en.html", fixed, o, "/agent-kit/"), fixed, "Boundaries: a correct one stays")
+    const repo = `${o}/agent-kit/agent-kit-tips`
+    assert.equal(rewrite("en.html", repo, o, "/agent-kit/"), repo, "Boundaries: a page that starts with the same word stays")
+  })
   it("Zero: base / changes nothing", () => assert.equal(rewrite("llms.txt", `${o}/raw/a.md`, o, "/"), `${o}/raw/a.md`))
   it("Many: walks the output folder and reports changed files", () => {
     const dir = mkdtempSync(join(tmpdir(), "ak-base-"))
@@ -40,9 +48,22 @@ describe("site-base root page", async () => {
     mkdirSync(join(dir, "en"))
     assert.deepEqual(fixBasePath(dir, "https://razcue.github.io", "/agent-kit/").includes("index.html"), true)
     const html = readFileSync(join(dir, "index.html"), "utf8")
-    assert.match(html, /<meta http-equiv="refresh" content="0; url=\/agent-kit\/en\/">/)
-    assert.match(html, /<link rel="canonical" href="https:\/\/razcue\.github\.io\/agent-kit\/en\/">/)
+    assert.match(html, /<meta http-equiv="refresh" content="0; url=\/agent-kit\/en">/)
+    assert.match(html, /<link rel="canonical" href="https:\/\/razcue\.github\.io\/agent-kit\/en">/)
     assert.equal(rootPage("/agent-kit/", "https://razcue.github.io"), html)
+  })
+  it("channels.R2.S3 the root sends to pages GitHub Pages serves, and the old address with a slash works", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ak-slash-"))
+    for (const l of ["en", "es"]) {
+      mkdirSync(join(dir, l))
+      writeFileSync(join(dir, `${l}.html`), `<p>${l}</p>`)
+    }
+    const changed = fixBasePath(dir, "https://razcue.github.io", "/agent-kit/")
+    assert.doesNotMatch(readFileSync(join(dir, "index.html"), "utf8"), /\/e[ns]\/["']| \+ "\/"/)
+    for (const l of ["en", "es"]) {
+      assert.ok(changed.includes(join(l, "index.html")))
+      assert.equal(readFileSync(join(dir, l, "index.html"), "utf8"), `<p>${l}</p>`)
+    }
   })
   it("channels.R2.S2 Spanish browsers land in Spanish, others in English", () => {
     assert.equal(pickLocale(["es-ES", "en"]), "es")

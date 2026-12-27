@@ -23,17 +23,22 @@ The documentation website, the repository README, the npm package, the plugin RE
 - Then nothing is found
 
 ### channels.R2 — The website root works
-When a visitor opens the GitHub Pages root, the website shall redirect to `/es/` if the browser prefers Spanish and to `/en/` otherwise.
+When a visitor opens the GitHub Pages root, the website shall redirect to `/es` if the browser prefers Spanish and to `/en` otherwise.
 
 #### channels.R2.S1 — Root page generated @simple
 - Given a generated site without `index.html`
 - When the post-build step runs with the base `/agent-kit/`
-- Then `index.html` exists and sends the visitor to `/agent-kit/en/` without JavaScript
+- Then `index.html` exists and sends the visitor to `/agent-kit/en` without JavaScript
 
 #### channels.R2.S2 — Spanish browsers land in Spanish @boundary
 - Given browser languages `es-ES, en`
 - When the root page picks a locale
 - Then it is `es`; for `fr, de` it is `en`
+
+#### channels.R2.S3 — Only addresses GitHub Pages serves @exception
+- Given a generated site with `en.html` and `es.html`, and GitHub Pages answering 404 to `/en/` when `en/index.html` is missing
+- When the post-build step runs
+- Then the root page sends to `/en` or `/es`, and `en/index.html` and `es/index.html` exist so the old addresses work too
 
 ### channels.R3 — The plugin uses the docs MCP server
 Where the plugin is enabled, the plugin shall declare the `agent-kit-docs` MCP server at its https endpoint and disclose in its README what is sent to it.

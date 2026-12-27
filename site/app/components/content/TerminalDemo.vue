@@ -55,7 +55,7 @@ onMounted(() => {
         {{ replay }}
       </button>
     </div>
-    <div :key="run" class="space-y-1 overflow-x-auto px-4 py-4 font-mono text-[13px] leading-relaxed sm:text-sm">
+    <div :key="run" tabindex="0" class="space-y-1 overflow-x-auto px-4 py-4 font-mono text-[13px] leading-relaxed sm:text-sm">
       <div
         v-for="(line, i) in timed"
         :key="i"

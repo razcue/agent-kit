@@ -81,12 +81,12 @@ onMounted(() => {
         <div class="landed"><span class="text-highlighted">#### invoices.R3.S1</span> — Rounding edge <span class="chip">@boundary</span></div>
         <div class="proof mt-3 flex items-center gap-2 rounded-md bg-primary/10 px-2 py-1">
           <UIcon name="i-lucide-check" class="size-4 shrink-0 text-primary" />
-          <span class="text-muted">{{ props.testLabel }}</span>
+          <span class="text-toned">{{ props.testLabel }}</span>
           <span class="truncate text-highlighted">it("invoices.R3.S1 rounds 0.0005 up")</span>
         </div>
         <div class="proof proof-2 flex items-center gap-2 rounded-md px-2 py-1">
           <UIcon name="i-lucide-clipboard-check" class="size-4 shrink-0 text-primary" />
-          <span class="text-muted">{{ props.qaLabel }}</span>
+          <span class="text-toned">{{ props.qaLabel }}</span>
           <span class="truncate text-highlighted">[ ] invoices.R3.S1</span>
         </div>
       </div>
@@ -144,9 +144,6 @@ onMounted(() => {
 .armed .retire-id {
   opacity: 0;
 }
-.armed .merge-pill {
-  opacity: 0.5;
-}
 .armed.playing .merge-pill {
   animation: pulse 0.9s ease-out 0.4s 2 both;
 }
@@ -167,9 +164,9 @@ onMounted(() => {
   to { opacity: 1; transform: none; }
 }
 @keyframes pulse {
-  0% { opacity: 0.5; box-shadow: 0 0 0 0 color-mix(in oklab, var(--ui-primary) 50%, transparent); }
-  70% { opacity: 1; box-shadow: 0 0 0 10px transparent; }
-  100% { opacity: 1; box-shadow: 0 0 0 0 transparent; }
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--ui-primary) 50%, transparent); }
+  70% { box-shadow: 0 0 0 10px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 @keyframes nudge {
   50% { transform: translateX(4px); }

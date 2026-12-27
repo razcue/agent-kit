@@ -47,7 +47,7 @@ test("upgrade lists every installed kit skill in .prettierignore, once", () => {
   cli("upgrade", dir, "--yes")
   const got = lines(dir)
   assert.equal(got[0], "dist/")
-  for (const l of ["agent-kit.json", ".claude/skills/stack-nuxt-supabase/", ".claude/skills/prod-fix/", ".claude/skills/release-plan/", ".claude/skills/commit-free/", ".knowledge/**/index.md", "work/README.md", "scripts/README.md"])
+  for (const l of ["agent-kit.json", ".claude/skills/stack-nuxt-supabase/", ".claude/skills/prod-fix/", ".claude/skills/release-plan/", ".claude/skills/commit-free/", ".knowledge/**/index.md", "work/README.md", "work/BOARD.md", "scripts/README.md"])
     assert.equal(got.filter((x) => x === l).length, 1, l)
   assert.ok(!got.includes(".claude/skills/commit-conventional/"), "only installed skills")
 })

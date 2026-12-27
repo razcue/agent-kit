@@ -176,6 +176,7 @@ How it works
 #features
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-list-checks
   to: /en/getting-started/installation
   ---
@@ -188,6 +189,7 @@ How it works
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-layers
   to: /en/getting-started/project-layout
   ---
@@ -200,6 +202,7 @@ How it works
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-route
   to: /en/concepts/lanes-and-methods
   ---
@@ -218,6 +221,7 @@ What you get
 #features
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-book-open-check
   to: /en/concepts/living-specs
   ---
@@ -230,6 +234,7 @@ What you get
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-clipboard-check
   to: /en/concepts/qa-and-test-data
   ---
@@ -242,6 +247,7 @@ What you get
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-sparkles
   to: /en/reference/skills
   ---
@@ -254,6 +260,7 @@ What you get
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-shield
   to: /en/concepts/guardrails
   ---
@@ -266,6 +273,7 @@ What you get
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-brain
   to: /en/concepts/knowledge
   ---
@@ -278,6 +286,7 @@ What you get
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-bot
   to: /en/guides/docs-for-agents
   ---

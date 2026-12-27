@@ -2,7 +2,7 @@
 seo:
   title: agent-kit — un arnés mínimo para Claude Code
   description: Responde unas preguntas y obtén un proyecto que tu agente entiende. Reglas aplicadas por hooks, un contexto de sesión pequeño, trabajo que se retoma, specs vivas trazadas a los tests y QA que sigue a las specs.
-sourceHash: ef33c92888c1
+sourceHash: e40df60b1321
 ---
 
 ::u-page-hero
@@ -178,6 +178,7 @@ Cómo funciona
 #features
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-list-checks
   to: /es/getting-started/installation
   ---
@@ -190,6 +191,7 @@ Cómo funciona
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-layers
   to: /es/getting-started/project-layout
   ---
@@ -202,6 +204,7 @@ Cómo funciona
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-route
   to: /es/concepts/lanes-and-methods
   ---
@@ -220,6 +223,7 @@ Lo que obtienes
 #features
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-book-open-check
   to: /es/concepts/living-specs
   ---
@@ -232,6 +236,7 @@ Lo que obtienes
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-clipboard-check
   to: /es/concepts/qa-and-test-data
   ---
@@ -244,6 +249,7 @@ Lo que obtienes
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-sparkles
   to: /es/reference/skills
   ---
@@ -256,6 +262,7 @@ Lo que obtienes
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-shield
   to: /es/concepts/guardrails
   ---
@@ -268,6 +275,7 @@ Lo que obtienes
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-brain
   to: /es/concepts/knowledge
   ---
@@ -280,6 +288,7 @@ Lo que obtienes
 
   :::u-page-feature
   ---
+  as: li
   icon: i-lucide-bot
   to: /es/guides/docs-for-agents
   ---

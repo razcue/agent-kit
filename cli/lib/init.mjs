@@ -2,7 +2,7 @@
 // .claude/settings.json, .knowledge/, work/ and (new projects) the monorepo scaffold.
 // Re-runnable: an existing agent-kit.json only updates the agent layer.
 import { execFileSync } from "node:child_process"
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { basename, dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { PROJECT_FILE, PROJECT_SCOPES, STATE_DIR, readJson } from "../../plugin/scripts/config.mjs"
@@ -140,7 +140,7 @@ export function usesSupabase(cfg, dir) {
 }
 
 /** Files the kit writes in its own format, whichever skills are installed. */
-const PRETTIER_IGNORED = [PROJECT_FILE, ".knowledge/index.md", ".knowledge/**/index.md", ".knowledge/log.md", "work/README.md", "work/qa/", "scripts/README.md"]
+const PRETTIER_IGNORED = [PROJECT_FILE, ".knowledge/index.md", ".knowledge/**/index.md", ".knowledge/log.md", "work/README.md", "work/BOARD.md", "work/qa/", "scripts/README.md"]
 
 /** Whether the project formats with Prettier: it has a .prettierignore or the dependency. */
 export function usesPrettier(dir) {
@@ -156,6 +156,18 @@ export function withPrettierIgnore(text, entries) {
   const missing = entries.filter((e) => !have.some((h) => norm(e) === h || norm(e).startsWith(`${h}/`)))
   if (!missing.length) return text
   return `${text.replace(/\s*$/, "")}${text.trim() ? "\n" : ""}${missing.join("\n")}\n`
+}
+
+/**
+ * Which of CLAUDE.md and AGENTS.md is a link to the other: null, "CLAUDE.md" or "AGENTS.md".
+ * Written through such a link, "@AGENTS.md" would land in AGENTS.md, which would import itself.
+ */
+export function linkedAgentsFile(dir) {
+  const [claude, agents] = ["CLAUDE.md", "AGENTS.md"].map((f) => join(dir, f))
+  const isLink = (path) => lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ?? false
+  const same = existsSync(claude) && existsSync(agents) && realpathSync(claude) === realpathSync(agents)
+  if (isLink(claude) && (same || resolve(dir, readlinkSync(claude)) === resolve(agents))) return "CLAUDE.md"
+  return isLink(agents) && same ? "AGENTS.md" : null
 }
 
 const MAIN_NAMES = ["main", "master", "trunk", "production", "prod"]
@@ -331,6 +343,17 @@ class Writer {
     writeFileSync(path, content)
     if (!exists) this.created.add(rel)
     this.log.push(`${exists ? "update" : "create"}  ${rel}`)
+  }
+  /** Put real files in place of a CLAUDE.md ↔ AGENTS.md link: the text stays in AGENTS.md, without importing itself. */
+  unlinkAgents() {
+    const link = linkedAgentsFile(this.root)
+    if (!link) return
+    const [claude, agents] = ["CLAUDE.md", "AGENTS.md"].map((f) => join(this.root, f))
+    const text = existsSync(agents) ? readFileSync(agents, "utf8") : null
+    rmSync(join(this.root, link))
+    this.log.push(`unlink  ${link} (it was a link to ${link === "CLAUDE.md" ? "AGENTS.md" : "CLAUDE.md"})`)
+    if (text !== null) this.write("AGENTS.md", text.replace(/\n*^@AGENTS\.md[ \t]*$\n*/m, (m, at) => (at + m.length < text.length ? "\n\n" : "\n")))
+    if (text !== null || existsSync(claude)) this.write("CLAUDE.md", "@AGENTS.md\n")
   }
   /** Delete a file or folder the kit installed, backing it up first. */
   remove(rel) {
@@ -529,6 +552,7 @@ export async function init(target, flags) {
 
     const w = new Writer(dir)
     const vars = { __NAME__: cfg.name, __LANG__: cfg.language, __MAIN__: cfg.mainBranch }
+    w.unlinkAgents()
     if (scaffold && cfg.kind === "site") {
       w.copyTree(join(TEMPLATES, "site"), "", { vars })
       if (cfg.language === "es") for (const [rel, text] of Object.entries(SITE_ES)) w.write(rel, text(cfg.name))

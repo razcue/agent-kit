@@ -29,6 +29,7 @@ Living specs in `work/specs/<capability>/spec.md` say how the system behaves **n
 - **SDD + TDD**: per scenario, a **test task before** its implementation task; extra unit cases with ZOMBIES.
 - **SDD**: an implementation task, then a verification task per scenario (a test where there is logic, `tests/db/` in the database lab for SQL, otherwise a reproducible check).
 - **QA** (only when the session context lists it): schema/RPC changes or scenarios needing data → a task "extend seed + purge for <ids>".
+- **Changed scenarios**: for each MODIFIED one that has a test (`specs.mjs trace <cap>`), a task to update that test; preflight blocks if it stays the same.
 - **Traceability**: a test proving a scenario starts its name with the id (`it("auth.R2.S2 shows the login page …")`). Without a test: a ✅ row in the verification table.
 
 ## 5. Implement

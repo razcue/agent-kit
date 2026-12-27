@@ -1,7 +1,15 @@
 # Changelog
 
-## Unreleased
-- **Prettier**: in projects that use it, `init` and `upgrade` add the files the kit manages to `.prettierignore` (only the missing lines), and the `AGENTS.md` block keeps the blank line Prettier wants. `prettier --check` no longer fails after an upgrade.
+## 0.19.0 — 2026-12-27
+- **Preflight enforces tests** on the uncommitted work, never on what is already committed:
+  - It runs the database lab tests when a migration or a file in `tests/db/` changed, and blocks if one fails. A suite that passed isn't run again until a file changes. `--no-lab` leaves it out.
+  - It blocks when the steps of a scenario changed and the test that names it didn't. If the test still proves it, a ✅ row with the reason in the work file answers.
+  - It blocks when a new migration changes a function, trigger, policy or constraint and no lab test changed. `-- @test: none — <reason>` in the migration answers.
+  - New or changed scenarios without a test are listed in one warning.
+  - Each message names the change that edited the file, when it is recorded.
+- **Prettier**: in projects that use it, `init` and `upgrade` add the files the kit manages to `.prettierignore` (only the missing lines), and the `AGENTS.md` block keeps the blank line Prettier wants. `prettier --check` no longer fails after an upgrade, or after `work board` writes `work/BOARD.md`.
+- **`CLAUDE.md` linked to `AGENTS.md`** (or the other way round): `init` and `upgrade` replace the link with a real `CLAUDE.md` that imports `@AGENTS.md`; your rules stay in `AGENTS.md`. Before, the import was written through the link and `AGENTS.md` imported itself: `upgrade` removes that line, and `doctor` reports the link.
+- **Docs website**: the root address no longer sends visitors to a page that doesn't exist, and social preview images load. The home page is about half the size (search data loads when the search opens), and passes Lighthouse's accessibility checks.
 - **Docs**: updating the plugin takes `claude plugin update agent-kit@agent-kit --scope project` after the marketplace refresh, then a restart. The type check example gives the app part more memory.
 
 ## 0.18.1 — 2026-12-25

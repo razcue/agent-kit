@@ -20,6 +20,8 @@ import { dbConfig } from "./db-check.mjs"
 
 export const MAX_SNAPSHOTS = 3
 export const TESTS_DIR = "tests/db"
+/** Result of the last whole run of the lab tests, for preflight. */
+export const LAST_RUN = `${STATE_DIR}/lab/last-run.json`
 const PACKAGE = "@electric-sql/pglite"
 const LIMITS = "PGlite is not Supabase: check roles, pg_cron runs, concurrency and timing on a real target."
 
@@ -389,8 +391,19 @@ export function testFilesFor(project, words) {
   return files
 }
 
+/** What the whole suite depends on: every migration and every file in tests/db/. */
+export function suiteKey(lab) {
+  const hash = createHash("sha256").update(chain(lab.migrations, lab.seed).at(-1))
+  const dir = join(lab.project, TESTS_DIR)
+  for (const f of readdirSync(dir, { recursive: true }).map(String).sort())
+    if (statSync(join(dir, f)).isFile()) hash.update(`\0${f}\0`).update(readFileSync(join(dir, f)))
+  return hash.digest("hex").slice(0, 16)
+}
+
+/** Runs the files one after another; returns the number of checks and the failed ones. */
 export async function runTests(lab, files, log = console.log) {
-  let failed = 0
+  const failed = []
+  let total = 0
   for (const file of files) {
     const started = Date.now()
     const results = []
@@ -406,11 +419,12 @@ export async function runTests(lab, files, log = console.log) {
       await db.close()
     }
     const bad = results.filter((r) => !r.ok)
-    failed += bad.length
+    total += results.length
+    failed.push(...bad.map((r) => ({ file: relative(lab.project, file), name: r.name, message: r.message })))
     log(`${bad.length ? "✗" : "✓"} ${relative(lab.project, file)} — ${results.length - bad.length} of ${results.length} ok (${Date.now() - started} ms)`)
     for (const r of bad) log(`  ✗ ${r.name}\n    ${r.message.split("\n").join("\n    ")}`)
   }
-  return failed
+  return { total, failed }
 }
 
 const mb = (n) => `${(n / 1e6).toFixed(1)} MB`
@@ -440,9 +454,14 @@ export async function main(argv) {
     }
     if (cmd === "test") {
       const files = testFilesFor(project, args)
-      if (!files.length) return console.log(`No lab tests yet: ${TESTS_DIR}/<change>.lab.mjs`), 0
-      const failed = await runTests(lab, files)
-      return failed ? 1 : 0
+      if (!files.length) return console.log(`No lab tests yet: ${TESTS_DIR}/<capability>.lab.mjs`), 0
+      const key = args.length ? null : suiteKey(lab) // before running: a file may change meanwhile
+      const { total, failed } = await runTests(lab, files)
+      if (key) {
+        mkdirSync(lab.dir, { recursive: true })
+        writeFileSync(join(project, LAST_RUN), JSON.stringify({ key, passed: !failed.length, total, failed }))
+      }
+      return failed.length ? 1 : 0
     }
     if (cmd === "migration") {
       const r = await checkTwice(lab, args[0])

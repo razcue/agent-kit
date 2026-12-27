@@ -16,8 +16,12 @@ Don't build another PGlite, scratch Postgres or in-memory database for a check: 
 | Which migrations are missing in production? | `agent-kit db applied` → read-only SQL the user runs in the SQL Editor; `agent-kit release record prod <file>` keeps the result |
 | Fix data in production | the `prod-fix` skill (detect → dry run → apply → verify) |
 
-## Lab tests — `tests/db/<change>.lab.mjs`
-Each file gets its own copy of the database. A check's name starts with the scenario id, so `specs trace` counts it. Create the rows a test needs through the app's RPCs.
+## Lab tests — `tests/db/<capability>.lab.mjs`
+Name a file after the spec capability of its scenario ids, plus a word when there are several (`stock.lab.mjs`, `stock-counts.lab.mjs`): `db lab test stock` then runs that area. Each file gets its own copy of the database and sets up its own data. Shared setup goes in a plain `.mjs` in the same folder.
+
+Preflight runs them all when a migration or a file in `tests/db/` is uncommitted, and blocks a migration that changes a function, trigger, policy or constraint without a changed lab test. If none is needed, the user confirms why: `-- @test: none — <reason>` at the top of the migration.
+
+ A check's name starts with the scenario id, so `specs trace` counts it. Create the rows a test needs through the app's RPCs.
 
 ```js
 export default async ({ check, q, one, val, equal, fails, apply }) => {

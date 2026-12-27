@@ -8,7 +8,7 @@ description: Use BEFORE any git commit and whenever the user asks for a commit m
 Scripts folder: in the session context (`commit.mjs`, `preflight.mjs`). This project has no commit convention or commitlint; the style comes from its history.
 
 ## 1. Preflight
-Run `node <scripts>/preflight.mjs`. Any **violation** (e.g. a `.env` file staged) → stop, report it, and give no commit command until it is resolved. Fix it only if the user agrees. Mention warnings in one line.
+Run `node <scripts>/preflight.mjs`. Any **violation** (e.g. a `.env` file staged) → stop, report it, and give no commit command until it is resolved. Fix it only if the user agrees; a missing test is written, not waived, unless the user confirms the reason. Mention warnings in one line.
 
 ## 2. Style — learn it once
 Read `.knowledge/stack/commit-style.md`. If it is missing and the repository has commits, run `git log -20 --format='%s%n%b%n---'` and write that entry (`knowledge` skill, type `rule`): header shape (prefixes, tense, capitals, length), language, body length (none, one line, bullets), and how domain terms are written. From then on follow the entry; never re-read the log for style. If the user corrects a message ("shorter", "English"), update the entry. No commits yet → no entry; use the defaults below.

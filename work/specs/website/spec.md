@@ -27,6 +27,11 @@ When the site workflow runs, the build shall generate the Docus site in `site/` 
 - When the pages workflow runs
 - Then the workflow fails and the published site stays as it was
 
+#### website.R1.S4 — Social images under the base path once @boundary
+- Given a page whose `og:image` was written as `https://razcue.github.io/agent-kit/agent-kit/_og/…`
+- When the post-build step runs
+- Then it is `https://razcue.github.io/agent-kit/_og/…`, and one that was right stays the same
+
 ### website.R2 — Every page in every language
 Where a locale is configured, the website shall serve every page in that locale at the same path, with a language switcher and localized interface strings.
 

@@ -14,9 +14,10 @@ ON CONFLICT (filename) DO NOTHING;
 - Backfills: scope with `WHERE col IS NULL` so a re-run can't clobber newer data. Seeds: `ON CONFLICT DO NOTHING`.
 
 ## Say when it runs
-Two header lines tell `agent-kit release plan` where a migration goes. Write them when you write the file:
+The first two header lines tell `agent-kit release plan` where a migration goes. Write them when you write the file:
 - `-- @deploy: after-code` when the deployed code still uses what it drops or renames (default: before the code);
-- `-- @requires: <migration, or scripts/prod/<fix>>` when something else must run first.
+- `-- @requires: <migration, or scripts/prod/<fix>>` when something else must run first;
+- `-- @test: none — <reason>` when it changes a rule but no lab test is needed (preflight asks for one).
 
 Check it in the lab before handing it over: `agent-kit db lab migration <file>` ([db-checks.md](db-checks.md)).
 
